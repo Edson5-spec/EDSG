@@ -1,0 +1,246 @@
+﻿@model EDSG.Controllers.AdminStatsViewModel
+@{
+    ViewData["Title"] = "Painel de Administração";
+}
+
+<div class="container-fluid">
+    <!-- Cabeçalho -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-0">
+                <i class="bi bi-speedometer2 text-danger me-2"></i>Painel de Administração
+            </h1>
+            <p class="text-muted mb-0">Visão geral e estatísticas do sistema</p>
+        </div>
+    </div>
+
+    <!-- Estatísticas Rápidas -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50 mb-1">Utilizadores</h6>
+                            <h2 class="mb-0 fw-bold">@Model.TotalUsers</h2>
+                        </div>
+                        <i class="bi bi-people-fill display-4 opacity-50"></i>
+                    </div>
+                    <div class="mt-3">
+                        <span class="badge bg-light text-dark">@Model.TotalProfessionals profissionais</span>
+                        <span class="badge bg-light text-dark ms-2">@(Model.TotalUsers - Model.TotalProfessionals) clientes</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card bg-success text-white h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50 mb-1">Serviços</h6>
+                            <h2 class="mb-0 fw-bold">@Model.TotalServices</h2>
+                        </div>
+                        <i class="bi bi-briefcase-fill display-4 opacity-50"></i>
+                    </div>
+                    <div class="mt-3">
+                        <span class="badge bg-warning text-dark">@Model.PendingServices pendentes</span>
+                        <span class="badge bg-info text-white ms-2">@Model.ActiveServices ativos</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card bg-warning text-white h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50 mb-1">Denúncias</h6>
+                            <h2 class="mb-0 fw-bold">@Model.PendingReports</h2>
+                        </div>
+                        <i class="bi bi-flag-fill display-4 opacity-50"></i>
+                    </div>
+                    <div class="mt-3">
+                        <span class="badge bg-danger">@Model.PendingReports pendentes</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card bg-info text-white h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50 mb-1">Concluídos</h6>
+                            <h2 class="mb-0 fw-bold">@Model.CompletedServices</h2>
+                        </div>
+                        <i class="bi bi-check2-circle display-4 opacity-50"></i>
+                    </div>
+                    <div class="mt-3">
+                        <span class="badge bg-success">@Model.CompletedServices serviços finalizados</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Conteúdo Principal -->
+    <div class="row">
+        <!-- Coluna Esquerda (Serviços Recentes) -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Serviços Recentes</h5>
+                    <a asp-action="Services" class="btn btn-sm btn-outline-primary">
+                        Ver Todos <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Título</th>
+                                    <th>Cliente</th>
+                                    <th>Profissional</th>
+                                    <th>Data</th>
+                                    <th>Estado</th>
+                                    <th class="text-end">Preço</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var servico in Model.RecentServices)
+                                {
+                                    <tr>
+                                        <td>@servico.Titulo</td>
+                                        <td>@servico.Cliente?.Nome</td>
+                                        <td>@servico.Profissional?.Nome</td>
+                                        <td>@servico.DataSolicitacao.ToString("dd/MM/yyyy")</td>
+                                        <td>
+                                            <span class="badge @GetStatusBadgeClass(servico.Estado)">
+                                                @GetStatusDisplay(servico.Estado)
+                                            </span>
+                                        </td>
+                                        <td class="text-end fw-bold text-success">€@servico.PrecoAcordado.ToString("F2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Coluna Direita (Ações Rápidas e Utilizadores Recentes) -->
+        <div class="col-lg-4">
+            <!-- Ações Rápidas -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-lightning-charge me-2"></i>Ações Rápidas</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a asp-action="Users" class="btn btn-outline-primary text-start">
+                            <i class="bi bi-people me-2"></i> Gerir Utilizadores
+                        </a>
+                        <a asp-action="Services" class="btn btn-outline-success text-start">
+                            <i class="bi bi-briefcase me-2"></i> Gerir Serviços
+                        </a>
+                        <a asp-action="Reports" class="btn btn-outline-warning text-start">
+                            <i class="bi bi-flag me-2"></i> Ver Denúncias
+                        </a>
+                        <a asp-action="SystemStats" class="btn btn-outline-info text-start">
+                            <i class="bi bi-graph-up me-2"></i> Estatísticas Avançadas
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Utilizadores Recentes -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-person-plus me-2"></i>Utilizadores Recentes</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        @foreach (var user in Model.RecentUsers)
+                        {
+                            <div class="list-group-item border-0">
+                                <div class="d-flex align-items-center">
+                                    <div class="flex-shrink-0">
+                                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center"
+                                             style="width: 40px; height: 40px;">
+                                            <span class="fw-bold">@user.Nome.Substring(0, 1).ToUpper()</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex-grow-1 ms-3">
+                                        <h6 class="mb-0">@user.Nome</h6>
+                                        <small class="text-muted">@user.Email</small>
+                                        <div class="mt-1">
+                                            @if (user.IsAdmin)
+                                            {
+                                                <span class="badge bg-danger">Admin</span>
+                                            }
+                                            @if (user.PremiumAtivo)
+                                            {
+                                                <span class="badge bg-warning text-dark">Premium</span>
+                                            }
+                                            @if (!string.IsNullOrEmpty(user.Categoria))
+                                            {
+                                                <span class="badge bg-success">Profissional</span>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="card-footer bg-white text-center">
+                    <a asp-action="Users" class="text-decoration-none small">
+                        Ver todos os utilizadores <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    string GetStatusBadgeClass(EstadoServico status)
+    {
+        return status switch
+        {
+            EstadoServico.Pendente => "bg-warning text-dark",
+            EstadoServico.Aceite => "bg-primary",
+            EstadoServico.EmProgresso => "bg-info",
+            EstadoServico.AguardandoConfirmacao => "bg-secondary",
+            EstadoServico.Concluido => "bg-success",
+            EstadoServico.Recusado => "bg-dark",
+            EstadoServico.Cancelado => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    string GetStatusDisplay(EstadoServico status)
+    {
+        return status switch
+        {
+            EstadoServico.Pendente => "Pendente",
+            EstadoServico.Aceite => "Aceite",
+            EstadoServico.EmProgresso => "Em Progresso",
+            EstadoServico.AguardandoConfirmacao => "Aguard. Confirmação",
+            EstadoServico.Concluido => "Concluído",
+            EstadoServico.Recusado => "Recusado",
+            EstadoServico.Cancelado => "Cancelado",
+            _ => status.ToString()
+        };
+    }
+}
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="~/js/realtime-silencioso.js" asp-append-version="true"></script>
+}

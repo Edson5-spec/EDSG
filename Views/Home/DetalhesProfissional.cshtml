@@ -1,0 +1,1864 @@
+﻿@model EDSG.Controllers.DetalhesProfissionalViewModel
+@using System.Text.Json
+@using EDSG.Models
+
+@{
+    ViewData["Title"] = Model?.Profissional?.Nome ?? "Perfil Profissional";
+    var profissional = Model.Profissional;
+    var avaliacaoMedia = Model.AvaliacaoMedia;
+    var totalAvaliacoes = Model.TotalAvaliacoes;
+    var servicosConcluidos = Model.ServicosConcluidos;
+    var isOnline = DateTime.Now.Hour >= 9 && DateTime.Now.Hour <= 18;
+
+    // Verificar se há itens no portfólio
+    var temPortfolio = profissional.PortfolioItems != null && profissional.PortfolioItems.Any();
+
+    // Serializar TODOS os itens do portfólio para uso no JavaScript
+    var portfolioItemsJson = temPortfolio
+        ? JsonSerializer.Serialize(profissional.PortfolioItems.Select(p => new
+        {
+            id = p.Id,
+            titulo = p.Titulo,
+            descricao = p.Descricao,
+            imagemUrl = p.ImagemUrl,
+            linkProjeto = p.LinkProjeto,
+            tipo = p.Tipo.ToString(),
+            isFeatured = p.IsFeatured,
+            dataProjeto = p.DataProjeto?.ToString("yyyy-MM-dd"),
+            dataCriacao = p.DataCriacao.ToString("yyyy-MM-dd"),
+            visualizacoes = 0,
+            multiplosArquivos = !string.IsNullOrEmpty(p.MultiplosArquivos)
+                ? JsonSerializer.Deserialize<List<string>>(p.MultiplosArquivos)
+                : new List<string>()
+        }))
+        : "[]";
+}
+
+<!-- Modal de Visualização do Portfólio -->
+<div class="modal fade" id="viewPortfolioModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <div class="d-flex align-items-center w-100">
+                    <div class="flex-grow-1">
+                        <h5 class="modal-title mb-0" id="viewModalTitle">
+                            <i class="bi bi-images me-2"></i>
+                            <span id="modalTitleText"></span>
+                        </h5>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <div class="me-3">
+                            <span class="badge bg-primary" id="modalItemCounter">
+                                <span id="modalCurrentItem">1</span> de <span id="modalTotalItems">0</span>
+                            </span>
+                        </div>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-body p-0 bg-dark" id="viewModalContent"></div>
+            <div class="modal-footer bg-dark text-white">
+                <div class="d-flex justify-content-between align-items-center w-100">
+                    <div class="navigation-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        Use as setas do teclado ← → para navegar
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">
+                            <i class="bi bi-x-lg me-1"></i> Fechar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Denúncia -->
+<div class="modal fade" id="denunciarModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-flag me-2"></i> Denunciar Profissional
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="denunciaForm" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ProfissionalId" id="denunciaProfissionalId" value="@profissional.Id" />
+
+                <div class="modal-body">
+                    <div class="alert alert-warning border-0 mb-3">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        A sua denúncia será analisada pela nossa equipa. Forneça o máximo de detalhes possível.
+                    </div>
+
+                    <div class="d-flex align-items-center mb-4 p-3 bg-light rounded">
+                        <div class="flex-shrink-0">
+                            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center"
+                                 style="width: 60px; height: 60px;">
+                                @if (!string.IsNullOrEmpty(profissional.FotoPerfil))
+                                {
+                                    <img src="@profissional.FotoPerfil" class="rounded-circle w-100 h-100 object-fit-cover" />
+                                }
+                                else
+                                {
+                                    <span class="fw-bold fs-4">@profissional.Nome.Substring(0, 1).ToUpper()</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="mb-1 fw-bold">@profissional.Nome</h6>
+                            <small class="text-muted">@profissional.Categoria</small>
+                            @if (profissional.IsPremium)
+                            {
+                                <span class="badge bg-warning text-dark ms-2">
+                                    <i class="bi bi-award"></i> Premium
+                                </span>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Tipo de Denúncia *</label>
+                        <select name="Tipo" class="form-select" required>
+                            <option value="">Selecione...</option>
+                            <option value="ServicoInadequado">Serviço Inadequado</option>
+                            <option value="ComportamentoInadequado">Comportamento Inadequado</option>
+                            <option value="ConteudoInadequado">Conteúdo Inadequado</option>
+                            <option value="Outro">Outro</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Serviço Relacionado (opcional)</label>
+                        <select name="ServicoId" class="form-select" id="servicoRelacionadoSelect">
+                            <option value="">Selecione um serviço...</option>
+                            @if (profissional.ServicosProfissionais != null && profissional.ServicosProfissionais.Any())
+                            {
+                                foreach (var servico in profissional.ServicosProfissionais.Where(s => s.IsAtivo))
+                                {
+                                    <option value="@servico.Id">
+                                        @servico.Nome - €@servico.Preco.ToString("F2")
+                                    </option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Descrição *</label>
+                        <textarea name="Descricao" id="denunciaDescricao" class="form-control" rows="5"
+                                  minlength="20" maxlength="1000" required
+                                  placeholder="Descreva detalhadamente o motivo da denúncia..."></textarea>
+                        <div class="d-flex justify-content-between mt-1">
+                            <small class="text-muted">Mínimo 20 caracteres</small>
+                            <small class="text-muted">
+                                <span id="descricaoCharCount">0</span>/1000
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="denunciaConfirmacao" required>
+                        <label class="form-check-label" for="denunciaConfirmacao">
+                            Confirmo que as informações fornecidas são verdadeiras.
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x-circle me-1"></i> Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-danger" id="enviarDenunciaBtn">
+                        <i class="bi bi-send me-2"></i> Enviar Denúncia
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer" style="z-index: 9999;"></div>
+
+<!-- CSS adicional para melhor visualização -->
+<style>
+    /* Melhorias para visualização de itens no modal */
+    .portfolio-viewer {
+        background-color: #1a1a1a;
+    }
+
+    .portfolio-content-area {
+        background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+    }
+
+    .single-image-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 50vh;
+    }
+
+        .single-image-container img {
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            border-radius: 8px;
+            transition: transform 0.3s ease;
+            max-height: 70vh;
+            width: auto;
+            max-width: 100%;
+            object-fit: contain;
+        }
+
+            .single-image-container img:hover {
+                transform: scale(1.02);
+            }
+
+    .video-container video {
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        border-radius: 8px;
+        background-color: #000;
+        max-height: 70vh;
+        max-width: 100%;
+        width: auto;
+    }
+
+    .link-container, .pdf-container {
+        background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+        border-radius: 12px;
+        padding: 3rem !important;
+        width: 100%;
+    }
+
+    .link-icon-wrapper, .pdf-icon-wrapper {
+        animation: pulse 2s infinite;
+    }
+
+    @@keyframes pulse {
+        0% {
+            transform: scale(1);
+        }
+
+        50% {
+            transform: scale(1.05);
+        }
+
+        100% {
+            transform: scale(1);
+        }
+    }
+
+    .gallery-image-container {
+        background-color: #1a1a1a;
+        padding: 1rem;
+        min-height: 60vh;
+        max-height: 70vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .gallery-image-container img {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            border-radius: 8px;
+            max-height: 70vh;
+            max-width: 100%;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+        }
+
+    .gallery-caption {
+        position: absolute;
+        bottom: 20px;
+        right: 20px;
+    }
+
+    .gallery-indicators {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 8px;
+        z-index: 10;
+    }
+
+        .gallery-indicators button {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            padding: 0;
+            transition: all 0.3s ease;
+            border: none;
+        }
+
+            .gallery-indicators button.btn-primary {
+                transform: scale(1.2);
+                background-color: #0d6efd;
+            }
+
+            .gallery-indicators button.btn-secondary {
+                background-color: rgba(255,255,255,0.5);
+            }
+
+                .gallery-indicators button.btn-secondary:hover {
+                    background-color: rgba(255,255,255,0.8);
+                }
+
+    .multiple-videos-container {
+        width: 100%;
+        padding: 1rem;
+    }
+
+    .main-video-wrapper {
+        text-align: center;
+        margin-bottom: 1rem;
+    }
+
+        .main-video-wrapper video {
+            max-height: 60vh;
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+    .video-thumbnails {
+        display: flex;
+        justify-content: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .video-thumb-item {
+        cursor: pointer;
+        width: 80px;
+        height: 60px;
+        overflow: hidden;
+        border: 2px solid transparent;
+        border-radius: 4px;
+        transition: all 0.3s ease;
+    }
+
+        .video-thumb-item.active {
+            border-color: #0d6efd;
+            transform: scale(1.05);
+        }
+
+        .video-thumb-item video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .info-chip {
+        transition: all 0.3s ease;
+        border: 1px solid transparent;
+        background-color: #f8f9fa;
+    }
+
+        .info-chip:hover {
+            border-color: #0d6efd;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+
+    .portfolio-info-section {
+        background-color: white;
+        border-top: 1px solid #dee2e6;
+    }
+
+    /* Responsividade */
+    @@media (max-width: 768px) {
+        .portfolio-content-area {
+            min-height: 40vh !important;
+        }
+
+        .gallery-image-container {
+            min-height: 40vh !important;
+            max-height: 50vh !important;
+        }
+
+            .gallery-image-container img {
+                max-height: 50vh !important;
+            }
+
+        .single-image-container {
+            min-height: 40vh !important;
+        }
+
+            .single-image-container img {
+                max-height: 50vh !important;
+            }
+
+        .link-container, .pdf-container {
+            padding: 1.5rem !important;
+        }
+
+        .link-icon-wrapper i, .pdf-icon-wrapper i {
+            font-size: 3rem !important;
+        }
+
+        .btn-lg {
+            padding: 0.75rem 1.5rem !important;
+            font-size: 1rem !important;
+        }
+
+        .gallery-indicators {
+            bottom: 10px;
+        }
+
+            .gallery-indicators button {
+                width: 8px;
+                height: 8px;
+            }
+    }
+
+    @@media (max-width: 576px) {
+        .portfolio-content-area {
+            min-height: 30vh !important;
+        }
+
+        .gallery-image-container {
+            min-height: 30vh !important;
+            max-height: 40vh !important;
+        }
+
+            .gallery-image-container img {
+                max-height: 40vh !important;
+            }
+
+        .single-image-container {
+            min-height: 30vh !important;
+        }
+
+            .single-image-container img {
+                max-height: 40vh !important;
+            }
+
+        .info-chip {
+            padding: 0.75rem !important;
+        }
+
+            .info-chip i {
+                font-size: 1.25rem !important;
+                margin-right: 0.75rem !important;
+            }
+
+        .video-thumb-item {
+            width: 60px;
+            height: 45px;
+        }
+    }
+</style>
+
+<div class="container-fluid px-lg-5 py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index" class="text-decoration-none">
+                    <i class="bi bi-house-door me-1"></i> Início
+                </a>
+            </li>
+            <li class="breadcrumb-item">
+                <a asp-controller="Home" asp-action="Procurar" class="text-decoration-none">
+                    <i class="bi bi-search me-1"></i> Procurar Profissionais
+                </a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">
+                <i class="bi bi-person me-1"></i> @profissional.Nome
+            </li>
+        </ol>
+    </nav>
+
+    <!-- Profile Header -->
+    <div class="profile-header mb-5">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <div class="d-flex align-items-start">
+                    <div class="profile-avatar me-4">
+                        <div class="avatar-container">
+                            @if (!string.IsNullOrEmpty(profissional.FotoPerfil))
+                            {
+                                <img src="@profissional.FotoPerfil"
+                                     class="profile-avatar-img"
+                                     alt="@profissional.Nome"
+                                     onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=@Uri.EscapeDataString(profissional.Nome)&background=0D8ABC&color=fff&size=200'">
+                            }
+                            else
+                            {
+                                <div class="avatar-placeholder">
+                                    @profissional.Nome.Substring(0, 1).ToUpper()
+                                </div>
+                            }
+                            @if (isOnline)
+                            {
+                                <span class="online-status" title="Online agora"></span>
+                            }
+                        </div>
+                    </div>
+                    <div class="profile-info flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h1 class="profile-name mb-1">@profissional.Nome</h1>
+                                <div class="profile-badges mb-3">
+                                    <span class="badge badge-category">
+                                        <i class="bi bi-tag me-1"></i> @profissional.Categoria
+                                    </span>
+                                    @if (!string.IsNullOrEmpty(profissional.Especialidade))
+                                    {
+                                        <span class="badge badge-specialty">
+                                            <i class="bi bi-star me-1"></i> @profissional.Especialidade
+                                        </span>
+                                    }
+                                    @if (profissional.IsPremium)
+                                    {
+                                        <span class="badge badge-premium">
+                                            <i class="bi bi-award me-1"></i> Premium
+                                        </span>
+                                    }
+                                </div>
+                                <div class="profile-meta">
+                                    <span class="meta-item">
+                                        <i class="bi bi-geo-alt-fill"></i>
+                                        @profissional.Localizacao
+                                    </span>
+                                    <span class="meta-item">
+                                        <i class="bi bi-calendar-check"></i>
+                                        Membro desde @profissional.DataRegistro.ToString("MMMM yyyy")
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="profile-actions">
+                                <button class="btn btn-outline-primary btn-sm me-2" id="shareProfileBtn" title="Partilhar perfil">
+                                    <i class="bi bi-share"></i>
+                                </button>
+
+                                @if (User.Identity.IsAuthenticated)
+                                {
+                                    <button class="btn @(ViewBag.IsFavorito == true ? "btn-danger" : "btn-outline-danger") btn-sm me-2"
+                                            id="favoritoBtn"
+                                            onclick="toggleFavorito('@profissional.Id')"
+                                            title="@(ViewBag.IsFavorito == true ? "Remover dos favoritos" : "Adicionar aos favoritos")">
+                                        <i class="bi @(ViewBag.IsFavorito == true ? "bi-heart-fill" : "bi-heart")" id="favoritoIcon"></i>
+                                    </button>
+
+                                    <button class="btn btn-outline-warning btn-sm"
+                                            id="denunciarBtn"
+                                            onclick="abrirModalDenuncia()"
+                                            title="Denunciar profissional">
+                                        <i class="bi bi-flag"></i>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="profile-rating mb-4">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="star-rating-large me-3">
+                                    @{
+                                        int fullStars = (int)Math.Floor(avaliacaoMedia);
+                                        bool hasHalfStar = (avaliacaoMedia - fullStars) >= 0.5;
+                                    }
+                                    @for (int i = 0; i < fullStars; i++)
+                                    {
+                                        <i class="bi bi-star-fill"></i>
+                                    }
+                                    @if (hasHalfStar)
+                                    {
+                                        <i class="bi bi-star-half"></i>
+                                    }
+                                    @for (int i = 0; i < 5 - fullStars - (hasHalfStar ? 1 : 0); i++)
+                                    {
+                                        <i class="bi bi-star"></i>
+                                    }
+                                </div>
+                                <div>
+                                    <span class="rating-value">@avaliacaoMedia.ToString("F1")</span>
+                                    <span class="rating-count">(@totalAvaliacoes avaliações)</span>
+                                </div>
+                            </div>
+                            <div class="rating-stats">
+                                <div class="stat-item">
+                                    <i class="bi bi-check-circle text-success"></i>
+                                    <span>@servicosConcluidos serviços concluídos</span>
+                                </div>
+                                <div class="stat-item">
+                                    <i class="bi bi-clock text-info"></i>
+                                    <span>@(isOnline ? "Online agora" : "Responde em 24h")</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Main CTA Button -->
+                        <div class="profile-cta">
+                            @if (User.Identity.IsAuthenticated)
+                            {
+                                <a asp-controller="Dashboard" asp-action="NovoServico"
+                                   asp-route-profissionalId="@profissional.Id"
+                                   class="btn btn-primary btn-lg px-5">
+                                    <i class="bi bi-file-earmark-text me-2"></i> Solicitar Serviço
+                                </a>
+                            }
+                            else
+                            {
+                                <a asp-controller="Account" asp-action="Login"
+                                   asp-route-returnUrl="@Context.Request.Path"
+                                   class="btn btn-primary btn-lg px-5">
+                                    <i class="bi bi-box-arrow-in-right me-2"></i> Entrar para Solicitar
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="price-card">
+                    <div class="price-header">
+                        <i class="bi bi-currency-euro"></i>
+                        <span>Preço Base</span>
+                    </div>
+                    <div class="price-value">
+                        @if (profissional.PrecoBase.HasValue)
+                        {
+                            <text>€@profissional.PrecoBase.Value.ToString("F0")</text>
+                        }
+                        else
+                        {
+                            <text>Sob consulta</text>
+                        }
+                    </div>
+                    <div class="price-unit">por hora</div>
+                    <div class="price-note">
+                        <i class="bi bi-info-circle"></i>
+                        Preços podem variar conforme o projeto
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Main Content -->
+        <div class="col-lg-8">
+            <!-- About Section -->
+            <section class="profile-section mb-5">
+                <div class="section-header">
+                    <h2><i class="bi bi-person-lines-fill me-2"></i> Sobre</h2>
+                </div>
+                <div class="section-content">
+                    @if (!string.IsNullOrEmpty(profissional.Bio))
+                    {
+                        <div class="bio-content" id="bioText">
+                            <p>@Html.Raw(profissional.Bio.Replace("\n", "<br>"))</p>
+                        </div>
+                        @if (profissional.Bio.Length > 500)
+                        {
+                            <button class="btn btn-link btn-read-more mt-3" id="readMoreBtn">
+                                Ler mais <i class="bi bi-chevron-down ms-1"></i>
+                            </button>
+                        }
+                    }
+                    else
+                    {
+                        <div class="empty-state">
+                            <i class="bi bi-card-text"></i>
+                            <p>Este profissional ainda não adicionou uma descrição.</p>
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <!-- Portfólio Section -->
+            @if (temPortfolio)
+            {
+                <section class="profile-section mb-5">
+                    <div class="section-header d-flex justify-content-between align-items-center">
+                        <h2>
+                            <i class="bi bi-images me-2"></i> Meus Trabalhos
+                            <span class="badge bg-primary ms-2">@profissional.PortfolioItems.Count</span>
+                        </h2>
+                    </div>
+                    <div class="section-content">
+                        <!-- Filtros Rápidos -->
+                        <div class="d-flex gap-2 mb-4 flex-wrap">
+                            <button class="btn btn-sm btn-outline-primary active" onclick="filtrarPortfolio('todos')" id="filtroTodos">
+                                <i class="bi bi-grid-3x3-gap me-1"></i> Todos
+                            </button>
+                            <button class="btn btn-sm btn-outline-primary" onclick="filtrarPortfolio('Imagem')" id="filtroImagem">
+                                <i class="bi bi-image me-1"></i> Imagens
+                            </button>
+                            <button class="btn btn-sm btn-outline-primary" onclick="filtrarPortfolio('Video')" id="filtroVideo">
+                                <i class="bi bi-play-btn me-1"></i> Vídeos
+                            </button>
+                            <button class="btn btn-sm btn-outline-primary" onclick="filtrarPortfolio('Link')" id="filtroLink">
+                                <i class="bi bi-link me-1"></i> Links
+                            </button>
+                            <button class="btn btn-sm btn-outline-primary" onclick="filtrarPortfolio('Pdf')" id="filtroPdf">
+                                <i class="bi bi-file-pdf me-1"></i> PDFs
+                            </button>
+                        </div>
+
+                        <!-- Featured Works -->
+                        @if (profissional.PortfolioItems.Any(p => p.IsFeatured))
+                        {
+                            <div class="featured-works mb-5">
+                                <h4 class="section-subtitle mb-4">
+                                    <i class="bi bi-star-fill text-warning me-2"></i> Trabalhos Destacados
+                                </h4>
+                                <div class="featured-grid">
+                                    @{
+                                        var featuredItems = profissional.PortfolioItems.Where(p => p.IsFeatured).Take(3).ToList();
+                                        foreach (var item in featuredItems)
+                                        {
+                                            var totalArquivos = !string.IsNullOrEmpty(item.MultiplosArquivos)
+                                            ? JsonSerializer.Deserialize<List<string>>(item.MultiplosArquivos).Count
+                                            : 0;
+
+                                            var arquivos = !string.IsNullOrEmpty(item.MultiplosArquivos)
+                                            ? JsonSerializer.Deserialize<List<string>>(item.MultiplosArquivos)
+                                            : new List<string>();
+
+                                            var tipoDisplay = item.Tipo.ToString();
+                                            var tipoClasse = item.Tipo == TipoPortfolio.Imagem ? "primary" :
+                                            item.Tipo == TipoPortfolio.Video ? "danger" :
+                                            item.Tipo == TipoPortfolio.Link ? "success" : "warning";
+                                            var tipoIcone = item.Tipo == TipoPortfolio.Imagem ? "bi-image" :
+                                            item.Tipo == TipoPortfolio.Video ? "bi-play-btn" :
+                                            item.Tipo == TipoPortfolio.Link ? "bi-link" : "bi-file-pdf";
+
+                                            <div class="featured-work-card portfolio-item" data-tipo="@item.Tipo" onclick="visualizarItem(@item.Id)">
+                                                <div class="featured-work-image">
+                                                    @if (item.Tipo == TipoPortfolio.Imagem)
+                                                    {
+                                                        var imagemUrl = arquivos.FirstOrDefault() ?? item.ImagemUrl;
+                                                        if (!string.IsNullOrEmpty(imagemUrl))
+                                                        {
+                                                            <img src="@imagemUrl"
+                                                                 class="img-fluid"
+                                                                 alt="@item.Titulo"
+                                                                 loading="lazy"
+                                                                 onerror="this.onerror=null; this.src='/images/placeholder.jpg?text=Erro&width=400&height=300';">
+                                                        }
+                                                        else
+                                                        {
+                                                            <div class="featured-placeholder">
+                                                                <i class="bi bi-image"></i>
+                                                            </div>
+                                                        }
+                                                    }
+                                                    else if (item.Tipo == TipoPortfolio.Video)
+                                                    {
+                                                        var videoUrl = arquivos.FirstOrDefault() ?? item.LinkProjeto;
+                                                        <div class="video-thumbnail">
+                                                            @if (!string.IsNullOrEmpty(videoUrl))
+                                                            {
+                                                                <video class="thumbnail-video" preload="metadata" muted>
+                                                                    <source src="@videoUrl" type="video/mp4">
+                                                                </video>
+                                                            }
+                                                            else
+                                                            {
+                                                                <div class="featured-placeholder">
+                                                                    <i class="bi bi-play-btn"></i>
+                                                                </div>
+                                                            }
+                                                            <div class="video-play-icon">
+                                                                <i class="bi bi-play-circle-fill"></i>
+                                                            </div>
+                                                        </div>
+                                                    }
+                                                    else if (item.Tipo == TipoPortfolio.Link)
+                                                    {
+                                                        <div class="featured-placeholder">
+                                                            <i class="bi bi-link-45deg text-success" style="font-size: 3rem;"></i>
+                                                            <small class="mt-2 d-block">Link Externo</small>
+                                                        </div>
+                                                    }
+                                                    else if (item.Tipo == TipoPortfolio.Pdf)
+                                                    {
+                                                        <div class="featured-placeholder">
+                                                            <i class="bi bi-file-pdf text-danger" style="font-size: 3rem;"></i>
+                                                            <small class="mt-2 d-block">Documento PDF</small>
+                                                        </div>
+                                                    }
+
+                                                    <div class="featured-overlay">
+                                                        <button class="btn btn-light">
+                                                            <i class="bi bi-zoom-in me-1"></i> Ver Detalhes
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <div class="featured-work-info">
+                                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                                        <h5 class="mb-0">@item.Titulo</h5>
+                                                        <span class="badge bg-warning">
+                                                            <i class="bi bi-star-fill"></i> Destacado
+                                                        </span>
+                                                    </div>
+                                                    @if (!string.IsNullOrEmpty(item.Descricao))
+                                                    {
+                                                        <p class="featured-description">@item.Descricao</p>
+                                                    }
+                                                    <div class="featured-meta">
+                                                        <div>
+                                                            <small>
+                                                                <i class="bi bi-calendar me-1"></i>
+                                                                @(item.DataProjeto?.ToString("MMMM yyyy") ?? "Data não especificada")
+                                                            </small>
+                                                        </div>
+                                                        <div>
+                                                            <small class="badge bg-@tipoClasse">
+                                                                <i class="bi @tipoIcone me-1"></i>
+                                                                @tipoDisplay
+                                                            </small>
+                                                            @if (totalArquivos > 1)
+                                                            {
+                                                                <small class="badge bg-secondary ms-1">
+                                                                    <i class="bi bi-files me-1"></i> @totalArquivos
+                                                                </small>
+                                                            }
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        }
+                                    }
+                                </div>
+                            </div>
+                        }
+
+                        <!-- All Works Grid -->
+                        <div class="all-works">
+                            <h4 class="section-subtitle mb-4">
+                                <i class="bi bi-grid-3x3-gap me-2"></i> Todos os Trabalhos
+                            </h4>
+                            <div class="works-grid" id="portfolioGrid">
+                                @{
+                                    var allItems = profissional.PortfolioItems.OrderByDescending(p => p.DataProjeto).ToList();
+                                    foreach (var item in allItems)
+                                    {
+                                        var totalArquivos = !string.IsNullOrEmpty(item.MultiplosArquivos)
+                                        ? JsonSerializer.Deserialize<List<string>>(item.MultiplosArquivos).Count
+                                        : 0;
+
+                                        var arquivos = !string.IsNullOrEmpty(item.MultiplosArquivos)
+                                        ? JsonSerializer.Deserialize<List<string>>(item.MultiplosArquivos)
+                                        : new List<string>();
+
+                                        var tipoClasse = item.Tipo == TipoPortfolio.Imagem ? "primary" :
+                                        item.Tipo == TipoPortfolio.Video ? "danger" :
+                                        item.Tipo == TipoPortfolio.Link ? "success" : "warning";
+
+                                        var tipoIcone = item.Tipo == TipoPortfolio.Imagem ? "bi-image" :
+                                        item.Tipo == TipoPortfolio.Video ? "bi-play-btn" :
+                                        item.Tipo == TipoPortfolio.Link ? "bi-link" : "bi-file-pdf";
+
+                                        <div class="work-card portfolio-item" data-tipo="@item.Tipo" onclick="visualizarItem(@item.Id)">
+                                            <div class="work-image">
+                                                @if (item.Tipo == TipoPortfolio.Imagem)
+                                                {
+                                                    var imagemUrl = arquivos.FirstOrDefault() ?? item.ImagemUrl;
+                                                    if (!string.IsNullOrEmpty(imagemUrl))
+                                                    {
+                                                        <img src="@imagemUrl"
+                                                             class="img-fluid"
+                                                             alt="@item.Titulo"
+                                                             loading="lazy"
+                                                             onerror="this.onerror=null; this.src='/images/placeholder.jpg?text=Erro&width=400&height=300';">
+                                                    }
+                                                    else
+                                                    {
+                                                        <div class="work-placeholder">
+                                                            <i class="bi bi-image text-primary" style="font-size: 3rem;"></i>
+                                                            <small class="mt-2 d-block">Imagem</small>
+                                                        </div>
+                                                    }
+                                                }
+                                                else if (item.Tipo == TipoPortfolio.Video)
+                                                {
+                                                    var videoUrl = arquivos.FirstOrDefault() ?? item.LinkProjeto;
+                                                    <div class="video-thumbnail">
+                                                        @if (!string.IsNullOrEmpty(videoUrl))
+                                                        {
+                                                            <video class="thumbnail-video" preload="metadata" muted>
+                                                                <source src="@videoUrl" type="video/mp4">
+                                                            </video>
+                                                        }
+                                                        else
+                                                        {
+                                                            <div class="work-placeholder">
+                                                                <i class="bi bi-play-btn text-danger" style="font-size: 3rem;"></i>
+                                                                <small class="mt-2 d-block">Vídeo</small>
+                                                            </div>
+                                                        }
+                                                        <div class="video-play-icon">
+                                                            <i class="bi bi-play-circle-fill"></i>
+                                                        </div>
+                                                    </div>
+                                                }
+                                                else if (item.Tipo == TipoPortfolio.Link)
+                                                {
+                                                    <div class="work-placeholder">
+                                                        <i class="bi bi-link-45deg text-success" style="font-size: 3rem;"></i>
+                                                        <small class="mt-2 d-block">Link</small>
+                                                    </div>
+                                                }
+                                                else if (item.Tipo == TipoPortfolio.Pdf)
+                                                {
+                                                    <div class="work-placeholder">
+                                                        <i class="bi bi-file-pdf text-danger" style="font-size: 3rem;"></i>
+                                                        <small class="mt-2 d-block">PDF</small>
+                                                    </div>
+                                                }
+
+                                                @if (item.IsFeatured)
+                                                {
+                                                    <div class="work-badge">
+                                                        <i class="bi bi-star-fill"></i>
+                                                    </div>
+                                                }
+
+                                                @if (totalArquivos > 1)
+                                                {
+                                                    <div class="work-badge multiple-files">
+                                                        <i class="bi bi-files"></i> @totalArquivos
+                                                    </div>
+                                                }
+
+                                                <div class="work-overlay">
+                                                    <div class="overlay-content">
+                                                        <h6>@item.Titulo</h6>
+                                                        <small>
+                                                            <i class="bi @tipoIcone me-1"></i>
+                                                            @item.Tipo
+                                                        </small>
+                                                        <small class="d-block mt-1">
+                                                            <i class="bi bi-calendar me-1"></i>
+                                                            @(item.DataProjeto?.ToString("MMM yyyy") ?? "Sem data")
+                                                        </small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            }
+
+            <!-- Services Section -->
+            @if (profissional.ServicosProfissionais?.Any() == true)
+            {
+                <section class="profile-section mb-5">
+                    <div class="section-header">
+                        <h2><i class="bi bi-briefcase me-2"></i> Serviços Oferecidos</h2>
+                    </div>
+                    <div class="section-content">
+                        <div class="services-grid">
+                            @foreach (var servico in profissional.ServicosProfissionais.Where(s => s.IsAtivo))
+                            {
+                                <div class="service-card">
+                                    <div class="service-header">
+                                        <h5 class="service-title">@servico.Nome</h5>
+                                        <span class="service-price">€@servico.Preco.ToString("F2")</span>
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(servico.Descricao))
+                                    {
+                                        <p class="service-description">@servico.Descricao</p>
+                                    }
+                                    <div class="service-footer">
+                                        <div class="service-meta">
+                                            <i class="bi bi-clock"></i>
+                                            <span>@(servico.TempoEstimado ?? "Tempo variável")</span>
+                                        </div>
+                                        @if (User.Identity.IsAuthenticated)
+                                        {
+                                            <a asp-controller="Dashboard" asp-action="NovoServico"
+                                               asp-route-profissionalId="@profissional.Id"
+                                               class="btn btn-outline-primary btn-sm">
+                                                <i class="bi bi-file-earmark-text me-1"></i> Solicitar
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <a asp-controller="Account" asp-action="Login"
+                                               asp-route-returnUrl="@Context.Request.Path"
+                                               class="btn btn-outline-primary btn-sm">
+                                                <i class="bi bi-file-earmark-text me-1"></i> Entrar
+                                            </a>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </section>
+            }
+
+            <!-- Reviews Section -->
+            @if (profissional.AvaliacoesRecebidas?.Any() == true)
+            {
+                <section class="profile-section">
+                    <div class="section-header d-flex justify-content-between align-items-center">
+                        <h2>
+                            <i class="bi bi-star me-2"></i> Avaliações
+                            <span class="badge bg-primary ms-2">@totalAvaliacoes</span>
+                        </h2>
+                        <div class="average-rating">
+                            <span class="rating-number">@avaliacaoMedia.ToString("F1")</span>
+                            <span class="rating-max">/5.0</span>
+                        </div>
+                    </div>
+                    <div class="section-content">
+                        <!-- Rating Distribution -->
+                        @{
+                            var ratingDistribution = new Dictionary<int, int>
+                                        {
+                                        { 5, 0 }, { 4, 0 }, { 3, 0 }, { 2, 0 }, { 1, 0 }
+                                        };
+                            foreach (var avaliacao in profissional.AvaliacoesRecebidas)
+                            {
+                                ratingDistribution[avaliacao.Nota]++;
+                            }
+                        }
+                        <div class="rating-distribution mb-5">
+                            <h6 class="mb-3">Distribuição de avaliações</h6>
+                            @for (int i = 5; i >= 1; i--)
+                            {
+                                var percent = totalAvaliacoes > 0 ? (ratingDistribution[i] * 100) / totalAvaliacoes : 0;
+                                <div class="distribution-row mb-2">
+                                    <div class="d-flex align-items-center">
+                                        <span class="star-label">@i estrelas</span>
+                                        <div class="progress flex-grow-1 mx-3">
+                                            <div class="progress-bar bg-warning" style="width: @percent%"></div>
+                                        </div>
+                                        <span class="count-label">@ratingDistribution[i]</span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Reviews List -->
+                        <div class="reviews-list" id="reviewsList">
+                            @foreach (var avaliacao in profissional.AvaliacoesRecebidas.OrderByDescending(a => a.DataAvaliacao).Take(5))
+                            {
+                                <div class="review-item">
+                                    <div class="review-header">
+                                        <div class="reviewer-info">
+                                            <div class="reviewer-avatar">
+                                                @if (!string.IsNullOrEmpty(avaliacao.Avaliador?.FotoPerfil))
+                                                {
+                                                    <img src="@avaliacao.Avaliador.FotoPerfil"
+                                                         alt="@avaliacao.Avaliador?.Nome">
+                                                }
+                                                else
+                                                {
+                                                    <div class="avatar-placeholder-sm">
+                                                        @(avaliacao.Avaliador?.Nome?.Substring(0, 1).ToUpper() ?? "A")
+                                                    </div>
+                                                }
+                                            </div>
+                                            <div class="reviewer-details">
+                                                <h6 class="reviewer-name">@(avaliacao.Avaliador?.Nome ?? "Utilizador")</h6>
+                                                <small class="review-date">
+                                                    <i class="bi bi-calendar me-1"></i> @avaliacao.DataAvaliacao.ToString("dd/MM/yyyy")
+                                                </small>
+                                            </div>
+                                        </div>
+                                        <div class="review-rating">
+                                            @for (int i = 0; i < 5; i++)
+                                            {
+                                                <i class="bi @(i < avaliacao.Nota ? "bi-star-fill" : "bi-star")"></i>
+                                            }
+                                        </div>
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(avaliacao.Comentario))
+                                    {
+                                        <div class="review-content">
+                                            <p>"@avaliacao.Comentario"</p>
+                                        </div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(avaliacao.Resposta))
+                                    {
+                                        <div class="review-response">
+                                            <div class="response-header">
+                                                <i class="bi bi-chat-left-text text-primary"></i>
+                                                <span>Resposta do profissional</span>
+                                            </div>
+                                            <p class="response-content">@avaliacao.Resposta</p>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        @if (totalAvaliacoes > 5)
+                        {
+                            <div class="text-center mt-4">
+                                <button class="btn btn-outline-primary" id="loadMoreReviews">
+                                    <i class="bi bi-plus-circle me-1"></i> Carregar mais avaliações
+                                </button>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Contact Card -->
+            <div class="sidebar-card mb-4">
+                <div class="card-header">
+                    <h5><i class="bi bi-briefcase me-2"></i> Solicitar Serviço</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2 mb-4">
+                        @if (User.Identity.IsAuthenticated)
+                        {
+                            <a asp-controller="Dashboard" asp-action="NovoServico"
+                               asp-route-profissionalId="@profissional.Id"
+                               class="btn btn-primary btn-lg">
+                                <i class="bi bi-file-earmark-text me-2"></i> Solicitar Serviço
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Account" asp-action="Login"
+                               asp-route-returnUrl="@Context.Request.Path"
+                               class="btn btn-primary btn-lg">
+                                <i class="bi bi-box-arrow-in-right me-2"></i> Entrar para Solicitar
+                            </a>
+                        }
+                    </div>
+
+                    <div class="contact-info">
+                        <h6 class="section-title mb-3">
+                            <i class="bi bi-info-circle me-2"></i> Informações
+                        </h6>
+                        <ul class="info-list">
+                            <li class="info-item">
+                                <i class="bi bi-geo-alt"></i>
+                                <div>
+                                    <strong>Localização</strong>
+                                    <span>@(profissional.Localizacao ?? "Não informada")</span>
+                                </div>
+                            </li>
+                            <li class="info-item">
+                                <i class="bi bi-currency-euro"></i>
+                                <div>
+                                    <strong>Preço base</strong>
+                                    <span>@(profissional.PrecoBase.HasValue ? $"€{profissional.PrecoBase.Value:F2}/hora" : "Sob consulta")</span>
+                                </div>
+                            </li>
+                            <li class="info-item">
+                                <i class="bi bi-clock"></i>
+                                <div>
+                                    <strong>Tempo de resposta</strong>
+                                    <span>@(isOnline ? "Online agora" : "Normalmente em 24h")</span>
+                                </div>
+                            </li>
+                            <li class="info-item">
+                                <i class="bi bi-calendar-check"></i>
+                                <div>
+                                    <strong>Membro desde</strong>
+                                    <span>@profissional.DataRegistro.ToString("MMMM yyyy")</span>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Card -->
+            <div class="sidebar-card mb-4">
+                <div class="card-header">
+                    <h5><i class="bi bi-graph-up me-2"></i> Estatísticas</h5>
+                </div>
+                <div class="card-body">
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-value text-primary">@servicosConcluidos</div>
+                            <div class="stat-label">Serviços</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value text-success">@(servicosConcluidos > 0 ? "100%" : "0%")</div>
+                            <div class="stat-label">Conclusão</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value text-warning">@avaliacaoMedia.ToString("F1")</div>
+                            <div class="stat-label">Avaliação</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value text-info">@(isOnline ? "Agora" : "24h")</div>
+                            <div class="stat-label">Resposta</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Portfolio Stats -->
+            <div class="sidebar-card mb-4">
+                <div class="card-header">
+                    <h5><i class="bi bi-images me-2"></i> Estatísticas do Portfólio</h5>
+                </div>
+                <div class="card-body">
+                    <div class="portfolio-stats">
+                        <div class="stat-item-large mb-3">
+                            <div class="stat-icon">
+                                <i class="bi bi-images text-primary"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-number">@(profissional.PortfolioItems?.Count ?? 0)</div>
+                                <div class="stat-label">Trabalhos no Portfólio</div>
+                            </div>
+                        </div>
+                        <div class="stat-item-large mb-3">
+                            <div class="stat-icon">
+                                <i class="bi bi-star-fill text-warning"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-number">@(profissional.PortfolioItems?.Count(p => p.IsFeatured) ?? 0)</div>
+                                <div class="stat-label">Trabalhos Destacados</div>
+                            </div>
+                        </div>
+                        <div class="stat-item-large">
+                            <div class="stat-icon">
+                                <i class="bi bi-calendar text-info"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-number">
+                                    @if (profissional.PortfolioItems?.Any() == true)
+                                    {
+                                        var oldest = profissional.PortfolioItems.Min(p => p.DataProjeto)?.Year;
+                                        var newest = profissional.PortfolioItems.Max(p => p.DataProjeto)?.Year;
+                                        if (oldest == newest)
+                                        {
+                                            <text>@newest</text>
+                                        }
+                                        else
+                                        {
+                                            <text>@oldest - @newest</text>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <text>-</text>
+                                    }
+                                </div>
+                                <div class="stat-label">Período de Trabalho</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Dados do portfólio em JSON
+        const portfolioData = @Html.Raw(portfolioItemsJson);
+        let currentItemIndex = 0;
+        let filteredItems = [];
+
+        console.log('📦 Dados do portfólio carregados:', portfolioData.length, 'itens');
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            verificarFavorito('@profissional.Id');
+            inicializarFormDenuncia();
+            inicializarFiltros();
+            inicializarNavegacaoTeclado();
+            inicializarLeituraBio();
+            inicializarCompartilhamento();
+        });
+
+        function inicializarFiltros() {
+            filteredItems = [...portfolioData];
+        }
+
+        function filtrarPortfolio(tipo) {
+            document.querySelectorAll('[id^="filtro"]').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            const btnId = tipo === 'todos' ? 'filtroTodos' : `filtro${tipo}`;
+            document.getElementById(btnId)?.classList.add('active');
+
+            if (tipo === 'todos') {
+                filteredItems = [...portfolioData];
+            } else {
+                filteredItems = portfolioData.filter(item => item.tipo === tipo);
+            }
+
+            document.querySelectorAll('.portfolio-item').forEach(card => {
+                const cardTipo = card.dataset.tipo;
+                if (tipo === 'todos' || cardTipo === tipo) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            mostrarNotificacao(`Mostrando ${filteredItems.length} ${filteredItems.length === 1 ? 'item' : 'itens'}`, 'info');
+        }
+
+        function visualizarItem(itemId) {
+            const item = portfolioData.find(i => i.id === itemId);
+            if (!item) {
+                console.error('Item não encontrado:', itemId);
+                return;
+            }
+
+            console.log('Visualizando item:', item);
+
+            currentItemIndex = portfolioData.findIndex(i => i.id === itemId);
+
+            document.getElementById('modalTitleText').textContent = item.titulo || 'Sem título';
+            document.getElementById('modalTotalItems').textContent = portfolioData.length;
+            document.getElementById('modalCurrentItem').textContent = currentItemIndex + 1;
+
+            let content = '';
+
+            // Container principal com altura flexível
+            content += `<div class="portfolio-viewer d-flex flex-column" style="min-height: 60vh;">`;
+
+            // Área de visualização do conteúdo
+            content += `<div class="portfolio-content-area flex-grow-1 d-flex align-items-center justify-content-center p-3" style="background: #1a1a1a; min-height: 50vh;">`;
+
+            const arquivos = item.multiplosArquivos || [];
+
+            if (item.tipo === 'Imagem') {
+                if (arquivos.length > 1) {
+                    content += gerarGaleriaImagens(item, arquivos);
+                } else {
+                    const imagemUrl = arquivos[0] || item.imagemUrl;
+                    content += `
+                        <div class="single-image-container text-center w-100">
+                            <div class="image-wrapper" style="display: inline-block; max-width: 100%;">
+                                <img src="${imagemUrl || '/images/placeholder.jpg'}"
+                                     class="img-fluid rounded shadow-lg"
+                                     alt="${item.titulo}"
+                                     style="max-height: 70vh; width: auto; max-width: 100%; object-fit: contain;"
+                                     onerror="this.onerror=null; this.src='/images/placeholder.jpg?text=Erro&width=800&height=600';">
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+            else if (item.tipo === 'Video') {
+                if (arquivos.length > 1) {
+                    content += gerarGaleriaVideos(item, arquivos);
+                } else {
+                    const videoUrl = arquivos[0] || item.linkProjeto;
+                    content += `
+                        <div class="video-container text-center w-100">
+                            <video controls class="rounded shadow-lg"
+                                   style="max-height: 70vh; max-width: 100%; width: auto;"
+                                   poster="${item.imagemUrl || ''}">
+                                <source src="${videoUrl}" type="video/mp4">
+                                <source src="${videoUrl}" type="video/webm">
+                                <source src="${videoUrl}" type="video/avi">
+                                Seu navegador não suporta vídeo.
+                            </video>
+                        </div>
+                    `;
+                }
+            }
+            else if (item.tipo === 'Link') {
+                content += `
+                    <div class="link-container text-center p-5">
+                        <div class="link-icon-wrapper mb-4">
+                            <i class="bi bi-link-45deg" style="font-size: 5rem; color: #28a745;"></i>
+                        </div>
+                        <h4 class="mb-3 text-white">Link Externo</h4>
+                        <p class="text-white-50 mb-4">${item.descricao || 'Clique no botão abaixo para abrir o link'}</p>
+                        <a href="${item.linkProjeto}" target="_blank" class="btn btn-success btn-lg px-5 py-3">
+                            <i class="bi bi-box-arrow-up-right me-2"></i>Abrir Link
+                        </a>
+                        <div class="mt-3">
+                            <small class="text-white-50">${item.linkProjeto}</small>
+                        </div>
+                    </div>
+                `;
+            }
+            else if (item.tipo === 'Pdf') {
+                content += `
+                    <div class="pdf-container text-center p-5">
+                        <div class="pdf-icon-wrapper mb-4">
+                            <i class="bi bi-file-pdf" style="font-size: 5rem; color: #dc3545;"></i>
+                        </div>
+                        <h4 class="mb-3 text-white">Documento PDF</h4>
+                        <p class="text-white-50 mb-4">${item.descricao || 'Clique no botão abaixo para abrir o PDF'}</p>
+                        <a href="${item.linkProjeto}" target="_blank" class="btn btn-danger btn-lg px-5 py-3">
+                            <i class="bi bi-file-earmark-pdf me-2"></i>Abrir PDF
+                        </a>
+                        <div class="mt-3">
+                            <small class="text-white-50">${item.linkProjeto}</small>
+                        </div>
+                    </div>
+                `;
+            }
+
+            content += `</div>`; // Fecha portfolio-content-area
+
+            // Seção de informações (sempre visível)
+            if (item.descricao || item.dataProjeto || item.tipo || item.isFeatured) {
+                content += `<div class="portfolio-info-section p-4 bg-white" style="border-top: 1px solid #dee2e6;">`;
+
+                if (item.descricao) {
+                    content += `
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-2">Descrição:</h6>
+                            <p class="text-muted mb-0">${item.descricao}</p>
+                        </div>
+                    `;
+                }
+
+                content += `<div class="row g-3">`;
+
+                if (item.dataProjeto) {
+                    content += `
+                        <div class="col-md-6">
+                            <div class="info-chip d-flex align-items-center p-3 bg-light rounded">
+                                <i class="bi bi-calendar text-primary fs-4 me-3"></i>
+                                <div>
+                                    <small class="text-muted d-block">Data do Projeto</small>
+                                    <strong>${new Date(item.dataProjeto).toLocaleDateString('pt-PT', { year: 'numeric', month: 'long' })}</strong>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                if (item.tipo) {
+                    const tipoColor = item.tipo === 'Imagem' ? 'primary' :
+                                     item.tipo === 'Video' ? 'danger' :
+                                     item.tipo === 'Link' ? 'success' : 'warning';
+
+                    content += `
+                        <div class="col-md-6">
+                            <div class="info-chip d-flex align-items-center p-3 bg-light rounded">
+                                <i class="bi ${item.tipo === 'Imagem' ? 'bi-image' :
+                                             item.tipo === 'Video' ? 'bi-play-btn' :
+                                             item.tipo === 'Link' ? 'bi-link' : 'bi-file-pdf'} text-${tipoColor} fs-4 me-3"></i>
+                                <div>
+                                    <small class="text-muted d-block">Tipo</small>
+                                    <strong>${item.tipo}</strong>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                content += `</div>`;
+
+                if (item.isFeatured) {
+                    content += `
+                        <div class="text-center mt-3">
+                            <span class="badge bg-warning text-dark p-3">
+                                <i class="bi bi-star-fill me-2"></i> Trabalho Destacado
+                            </span>
+                        </div>
+                    `;
+                }
+
+                content += `</div>`; // Fecha portfolio-info-section
+            }
+
+            content += `</div>`; // Fecha portfolio-viewer
+
+            document.getElementById('viewModalContent').innerHTML = content;
+
+            const modal = new bootstrap.Modal(document.getElementById('viewPortfolioModal'));
+            modal.show();
+        }
+
+        function gerarGaleriaImagens(item, arquivos) {
+            const galeriaId = `gallery-${item.id}`;
+
+            let html = `
+                <div id="${galeriaId}" class="carousel slide w-100" data-bs-ride="false" data-bs-interval="false">
+                    <div class="carousel-inner">
+            `;
+
+            arquivos.forEach((url, idx) => {
+                html += `
+                    <div class="carousel-item ${idx === 0 ? 'active' : ''}">
+                        <div class="gallery-image-container d-flex align-items-center justify-content-center"
+                             style="min-height: 60vh; max-height: 70vh;">
+                            <img src="${url}"
+                                 class="d-block img-fluid"
+                                 alt="${item.titulo} - Imagem ${idx + 1}"
+                                 style="max-height: 70vh; max-width: 100%; width: auto; height: auto; object-fit: contain;"
+                                 onerror="this.onerror=null; this.src='/images/placeholder.jpg?text=Erro&width=800&height=600';">
+                        </div>
+                        <div class="gallery-caption text-center mt-2">
+                            <span class="badge bg-dark">${idx + 1}/${arquivos.length}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `
+                    </div>
+
+                    <button class="carousel-control-prev" type="button" data-bs-target="#${galeriaId}" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Anterior</span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#${galeriaId}" data-bs-slide="next">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Próximo</span>
+                    </button>
+
+                    <div class="gallery-indicators position-absolute bottom-0 start-50 translate-middle-x d-flex gap-2 p-3">
+            `;
+
+            arquivos.forEach((_, idx) => {
+                html += `
+                    <button type="button" data-bs-target="#${galeriaId}" data-bs-slide-to="${idx}"
+                            class="btn btn-sm ${idx === 0 ? 'btn-primary' : 'btn-secondary'}"
+                            aria-label="Slide ${idx + 1}"></button>
+                `;
+            });
+
+            html += `
+                    </div>
+                </div>
+            `;
+
+            return html;
+        }
+
+        function gerarGaleriaVideos(item, arquivos) {
+            return `
+                <div class="multiple-videos-container w-100">
+                    <div class="main-video-wrapper text-center mb-3">
+                        <video id="mainVideo-${item.id}" controls class="rounded shadow-lg"
+                               style="max-height: 60vh; max-width: 100%;">
+                            <source src="${arquivos[0]}" type="video/mp4">
+                            Seu navegador não suporta vídeo.
+                        </video>
+                    </div>
+                    <div class="video-thumbnails d-flex justify-content-center gap-2 flex-wrap">
+                        ${arquivos.map((url, idx) => `
+                            <div class="video-thumb-item ${idx === 0 ? 'active' : ''}"
+                                 onclick="trocarVideo('${item.id}', '${url}', ${idx})"
+                                 style="cursor: pointer; width: 80px; height: 60px; overflow: hidden; border: 2px solid ${idx === 0 ? '#0d6efd' : 'transparent'}; border-radius: 4px;">
+                                <video class="w-100 h-100" style="object-fit: cover;" preload="metadata" muted>
+                                    <source src="${url}" type="video/mp4">
+                                </video>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function trocarVideo(itemId, videoUrl, index) {
+            const mainVideo = document.getElementById(`mainVideo-${itemId}`);
+            if (mainVideo) {
+                mainVideo.src = videoUrl;
+                mainVideo.load();
+                mainVideo.play();
+            }
+
+            const thumbItems = document.querySelectorAll('.video-thumb-item');
+            thumbItems.forEach((thumb, i) => {
+                if (i === index) {
+                    thumb.classList.add('active');
+                    thumb.style.borderColor = '#0d6efd';
+                } else {
+                    thumb.classList.remove('active');
+                    thumb.style.borderColor = 'transparent';
+                }
+            });
+        }
+
+        function inicializarNavegacaoTeclado() {
+            document.addEventListener('keydown', function(e) {
+                const modal = document.getElementById('viewPortfolioModal');
+                if (!modal.classList.contains('show')) return;
+
+                if (e.key === 'ArrowLeft') {
+                    navegarAnterior();
+                } else if (e.key === 'ArrowRight') {
+                    navegarProximo();
+                } else if (e.key === 'Escape') {
+                    bootstrap.Modal.getInstance(modal).hide();
+                }
+            });
+        }
+
+        function navegarAnterior() {
+            if (currentItemIndex > 0) {
+                visualizarItem(portfolioData[currentItemIndex - 1].id);
+            } else {
+                visualizarItem(portfolioData[portfolioData.length - 1].id);
+            }
+        }
+
+        function navegarProximo() {
+            if (currentItemIndex < portfolioData.length - 1) {
+                visualizarItem(portfolioData[currentItemIndex + 1].id);
+            } else {
+                visualizarItem(portfolioData[0].id);
+            }
+        }
+
+        function inicializarFormDenuncia() {
+            const descricao = document.getElementById('denunciaDescricao');
+            const charCount = document.getElementById('descricaoCharCount');
+
+            if (descricao && charCount) {
+                descricao.addEventListener('input', function() {
+                    const length = this.value.length;
+                    charCount.textContent = length;
+
+                    if (length > 1000) {
+                        this.classList.add('is-invalid');
+                    } else if (length > 0 && length < 20) {
+                        this.classList.add('is-invalid');
+                    } else {
+                        this.classList.remove('is-invalid');
+                    }
+                });
+            }
+
+            const form = document.getElementById('denunciaForm');
+            if (form) {
+                form.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    await enviarDenuncia();
+                });
+            }
+        }
+
+        function abrirModalDenuncia() {
+            const modal = new bootstrap.Modal(document.getElementById('denunciarModal'));
+            modal.show();
+        }
+
+        async function enviarDenuncia() {
+            const submitBtn = document.getElementById('enviarDenunciaBtn');
+            const originalText = submitBtn.innerHTML;
+
+            const tipo = document.querySelector('select[name="Tipo"]').value;
+            const descricao = document.getElementById('denunciaDescricao').value;
+            const confirmacao = document.getElementById('denunciaConfirmacao').checked;
+
+            if (!tipo) {
+                mostrarNotificacao('Selecione o tipo de denúncia', 'warning');
+                return;
+            }
+
+            if (!descricao || descricao.length < 20) {
+                mostrarNotificacao('A descrição deve ter pelo menos 20 caracteres', 'warning');
+                return;
+            }
+
+            if (descricao.length > 1000) {
+                mostrarNotificacao('A descrição não pode ter mais de 1000 caracteres', 'warning');
+                return;
+            }
+
+            if (!confirmacao) {
+                mostrarNotificacao('Por favor, confirme que as informações são verdadeiras', 'warning');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Enviando...';
+
+            try {
+                const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                const formData = new FormData(document.getElementById('denunciaForm'));
+
+                const response = await fetch('/Dashboard/EnviarDenuncia', {
+                    method: 'POST',
+                    headers: {
+                        'RequestVerificationToken': token
+                    },
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('denunciarModal')).hide();
+                    mostrarNotificacao(data.message, 'success');
+                    document.getElementById('denunciaForm').reset();
+                    if (document.getElementById('descricaoCharCount')) {
+                        document.getElementById('descricaoCharCount').textContent = '0';
+                    }
+                } else {
+                    mostrarNotificacao(data.message || 'Erro ao enviar denúncia', 'danger');
+                }
+            } catch (error) {
+                console.error('Erro:', error);
+                mostrarNotificacao('Erro ao processar denúncia', 'danger');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            }
+        }
+
+        async function verificarFavorito(profissionalId) {
+            try {
+                const response = await fetch(`/Dashboard/VerificarFavorito/${profissionalId}`);
+                const data = await response.json();
+
+                const btn = document.getElementById('favoritoBtn');
+                const icon = document.getElementById('favoritoIcon');
+
+                if (btn && icon) {
+                    if (data.isFavorito) {
+                        btn.classList.remove('btn-outline-danger');
+                        btn.classList.add('btn-danger');
+                        icon.classList.remove('bi-heart');
+                        icon.classList.add('bi-heart-fill');
+                    }
+                }
+            } catch (error) {
+                console.error('Erro ao verificar favorito:', error);
+            }
+        }
+
+        async function toggleFavorito(profissionalId) {
+            const btn = document.getElementById('favoritoBtn');
+            const icon = document.getElementById('favoritoIcon');
+
+            btn.disabled = true;
+
+            try {
+                const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+
+                const formData = new URLSearchParams();
+                formData.append('profissionalId', profissionalId);
+
+                const response = await fetch('/Dashboard/AdicionarFavoritoAjax', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'RequestVerificationToken': token
+                    },
+                    body: formData.toString()
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    if (data.action === 'added') {
+                        btn.classList.remove('btn-outline-danger');
+                        btn.classList.add('btn-danger');
+                        icon.classList.remove('bi-heart');
+                        icon.classList.add('bi-heart-fill');
+                        mostrarNotificacao('Adicionado aos favoritos!', 'success');
+                    } else {
+                        btn.classList.remove('btn-danger');
+                        btn.classList.add('btn-outline-danger');
+                        icon.classList.remove('bi-heart-fill');
+                        icon.classList.add('bi-heart');
+                        mostrarNotificacao('Removido dos favoritos', 'info');
+                    }
+                } else {
+                    mostrarNotificacao(data.message || 'Erro ao processar', 'danger');
+                }
+            } catch (error) {
+                console.error('Erro:', error);
+                mostrarNotificacao('Erro ao processar favorito', 'danger');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function mostrarNotificacao(mensagem, tipo = 'info') {
+            const container = document.getElementById('toastContainer');
+
+            const toastId = 'toast-' + Date.now();
+            const icon = tipo === 'success' ? 'bi-check-circle' :
+                        tipo === 'danger' ? 'bi-exclamation-circle' :
+                        tipo === 'warning' ? 'bi-exclamation-triangle' : 'bi-info-circle';
+
+            const toastHtml = `
+                <div id="${toastId}" class="toast align-items-center text-bg-${tipo} border-0" role="alert">
+                    <div class="d-flex">
+                        <div class="toast-body">
+                            <i class="bi ${icon} me-2"></i>
+                            ${mensagem}
+                        </div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                    </div>
+                </div>
+            `;
+
+            container.insertAdjacentHTML('beforeend', toastHtml);
+
+            const toastElement = document.getElementById(toastId);
+            const toast = new bootstrap.Toast(toastElement, { delay: 3000 });
+            toast.show();
+
+            toastElement.addEventListener('hidden.bs.toast', () => {
+                toastElement.remove();
+            });
+        }
+
+        function inicializarCompartilhamento() {
+            document.getElementById('shareProfileBtn')?.addEventListener('click', function() {
+                const shareUrl = window.location.href;
+                if (navigator.share) {
+                    navigator.share({
+                        title: `Portfólio - @profissional.Nome`,
+                        text: `Confira o portfólio de @profissional.Nome no EDSG`,
+                        url: shareUrl
+                    }).catch(() => {
+                        navigator.clipboard.writeText(shareUrl);
+                        mostrarNotificacao('Link copiado!', 'success');
+                    });
+                } else {
+                    navigator.clipboard.writeText(shareUrl).then(() => {
+                        mostrarNotificacao('Link copiado para a área de transferência!', 'success');
+                    });
+                }
+            });
+        }
+
+        function inicializarLeituraBio() {
+            const bioText = document.getElementById('bioText');
+            const readMoreBtn = document.getElementById('readMoreBtn');
+
+            if (bioText && readMoreBtn) {
+                const fullText = bioText.innerHTML;
+                const shortText = fullText.length > 500 ? fullText.substring(0, 500) + '...' : fullText;
+
+                if (fullText.length > 500) {
+                    bioText.innerHTML = shortText;
+                    readMoreBtn.style.display = 'block';
+
+                    readMoreBtn.addEventListener('click', function() {
+                        if (bioText.innerHTML === shortText) {
+                            bioText.innerHTML = fullText;
+                            this.innerHTML = 'Ler menos <i class="bi bi-chevron-up ms-1"></i>';
+                        } else {
+                            bioText.innerHTML = shortText;
+                            this.innerHTML = 'Ler mais <i class="bi bi-chevron-down ms-1"></i>';
+                        }
+                    });
+                }
+            }
+        }
+
+        // Carregar mais avaliações (placeholder)
+        document.getElementById('loadMoreReviews')?.addEventListener('click', function() {
+            mostrarNotificacao('Funcionalidade em desenvolvimento', 'info');
+        });
+    </script>
+}

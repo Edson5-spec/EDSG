@@ -1,0 +1,351 @@
+﻿@model EDSG.Models.DetalhesServicoViewModel
+@{
+    var servico = Model.Servico;
+    var isCliente = Model.IsCliente;
+    var isProfissional = Model.IsProfissional;
+}
+
+<!-- Status Banner -->
+<div class="row mb-4">
+    <div class="col">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-items-center justify-content-between">
+                    <div class="d-flex align-items-center mb-2 mb-sm-0">
+                        <span class="badge @GetEstadoBadgeClass(servico.Estado) me-2 p-2 estado-badge">
+                            @GetEstadoDisplay(servico.Estado)
+                        </span>
+                        <h4 class="mb-0">@servico.Titulo</h4>
+                    </div>
+                    <div class="d-flex gap-2 acoes-container">
+                        @if (Model.PodeAceitar) {
+                            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#responderModal" data-acao="aceitar">
+                                <i class="bi bi-check-circle"></i> Aceitar
+                            </button>
+                            <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#responderModal" data-acao="recusar">
+                                <i class="bi bi-x-circle"></i> Recusar
+                            </button>
+                        }
+                        @if (Model.PodeIniciar) {
+                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#responderModal" data-acao="iniciar">
+                                <i class="bi bi-play-circle"></i> Iniciar Serviço
+                            </button>
+                        }
+                        @if (Model.PodeConcluir) {
+                            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#responderModal" data-acao="concluir">
+                                <i class="bi bi-check-circle"></i> Concluir Serviço
+                            </button>
+                        }
+                        @if (Model.PodeConfirmarConclusao) {
+                            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#confirmarConclusaoModal">
+                                <i class="bi bi-check-circle"></i> Confirmar Conclusão
+                            </button>
+                        }
+                        @if (Model.PodeAvaliar) {
+                            <a asp-action="AvaliarServico" asp-route-id="@servico.Id" class="btn btn-warning">
+                                <i class="bi bi-star"></i> Avaliar
+                            </a>
+                        }
+                        @if (Model.PodeCancelar) {
+                            <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelarModal">
+                                <i class="bi bi-x-circle"></i> Cancelar
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Conteúdo Principal -->
+<div class="row">
+    <!-- Detalhes do Serviço -->
+    <div class="col-lg-8 mb-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent border-0 pt-3">
+                <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Detalhes do Serviço</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <p class="mb-2">
+                            <strong><i class="bi bi-person me-1"></i>@(isCliente ? "Profissional" : "Cliente"):</strong><br>
+                            @(isCliente ? servico.Profissional.Nome : servico.Cliente.Nome)
+                            @if (isCliente && servico.Profissional.IsPremium) {
+                                <i class="bi bi-star-fill text-warning ms-1" title="Premium"></i>
+                            }
+                        </p>
+                        <p class="mb-2">
+                            <strong><i class="bi bi-tag me-1"></i>Categoria:</strong><br>
+                            @servico.Categoria
+                        </p>
+                        <p class="mb-2">
+                            <strong><i class="bi bi-geo-alt me-1"></i>Localização:</strong><br>
+                            @servico.Localizacao
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="mb-2">
+                            <strong><i class="bi bi-currency-euro me-1"></i>Preço Acordado:</strong><br>
+                            <span class="h4 text-primary">€@servico.PrecoAcordado.ToString("F2")</span>
+                        </p>
+                        <p class="mb-2">
+                            <strong><i class="bi bi-calendar me-1"></i>Data de Solicitação:</strong><br>
+                            @servico.DataSolicitacao.ToString("dd/MM/yyyy HH:mm")
+                        </p>
+                        @if (servico.DataConclusaoFinal.HasValue) {
+                            <p class="mb-2">
+                                <strong><i class="bi bi-calendar-check me-1"></i>Data de Conclusão:</strong><br>
+                                @servico.DataConclusaoFinal.Value.ToString("dd/MM/yyyy HH:mm")
+                            </p>
+                        }
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <h6 class="fw-bold">Descrição:</h6>
+                    <div class="p-3 bg-light rounded">
+                        @servico.Descricao
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(servico.ObservacoesProfissional)) {
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-primary">Observações do Profissional:</h6>
+                        <div class="p-3 bg-primary bg-opacity-10 rounded">
+                            @servico.ObservacoesProfissional
+                        </div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(servico.ObservacoesCliente)) {
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-info">Observações do Cliente:</h6>
+                        <div class="p-3 bg-info bg-opacity-10 rounded">
+                            @servico.ObservacoesCliente
+                        </div>
+                    </div>
+                }
+
+                @if (servico.Motivo != null) {
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-danger">@(servico.Estado == EstadoServico.Cancelado ? "Motivo de Cancelamento" : "Motivo de Recusa"):</h6>
+                        <div class="p-3 bg-danger bg-opacity-10 rounded">
+                            @servico.Motivo
+                        </div>
+                    </div>
+                }
+
+                @if (servico.NotaCliente.HasValue) {
+                    <div class="mt-4 pt-3 border-top">
+                        <h6 class="fw-bold mb-3">
+                            <i class="bi bi-star-fill text-warning me-1"></i>Avaliação
+                            @if (!string.IsNullOrEmpty(servico.RespostaProfissional)) {
+                                <span class="badge bg-success ms-2">Respondida</span>
+                            }
+                        </h6>
+                        
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="me-3">
+                                @for (int i = 1; i <= 5; i++) {
+                                    if (i <= servico.NotaCliente) {
+                                        <i class="bi bi-star-fill text-warning"></i>
+                                    } else {
+                                        <i class="bi bi-star text-muted"></i>
+                                    }
+                                }
+                            </div>
+                            <span class="fw-bold">@servico.NotaCliente/5</span>
+                            <small class="text-muted ms-2">(@servico.DataAvaliacao?.ToString("dd/MM/yyyy"))</small>
+                        </div>
+                        
+                        @if (!string.IsNullOrEmpty(servico.ComentarioCliente)) {
+                            <div class="p-3 bg-light rounded mb-3">
+                                <p class="mb-0">"@servico.ComentarioCliente"</p>
+                                <small class="text-muted">- @servico.Cliente.Nome</small>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(servico.RespostaProfissional)) {
+                            <div class="p-3 bg-primary bg-opacity-10 rounded ms-4">
+                                <p class="mb-0"><strong>Resposta do profissional:</strong></p>
+                                <p class="mb-0">@servico.RespostaProfissional</p>
+                                <small class="text-muted">- @servico.Profissional.Nome, @servico.DataResposta?.ToString("dd/MM/yyyy")</small>
+                            </div>
+                        } else if (Model.PodeResponderAvaliacao) {
+                            <button class="btn btn-outline-primary btn-sm mt-2" data-bs-toggle="modal" data-bs-target="#responderAvaliacaoModal">
+                                <i class="bi bi-reply"></i> Responder Avaliação
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="col-lg-4 mb-4">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-transparent border-0 pt-3">
+                <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Linha do Tempo</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled timeline">
+                    <li class="mb-3">
+                        <div class="d-flex">
+                            <div class="timeline-badge bg-primary text-white me-3">
+                                <i class="bi bi-envelope"></i>
+                            </div>
+                            <div>
+                                <p class="mb-0 fw-bold">Solicitado</p>
+                                <small class="text-muted">@servico.DataSolicitacao.ToString("dd/MM/yyyy HH:mm")</small>
+                            </div>
+                        </div>
+                    </li>
+                    
+                    @if (servico.DataAceitacao.HasValue) {
+                        <li class="mb-3">
+                            <div class="d-flex">
+                                <div class="timeline-badge bg-success text-white me-3">
+                                    <i class="bi bi-check-circle"></i>
+                                </div>
+                                <div>
+                                    <p class="mb-0 fw-bold">Aceite</p>
+                                    <small class="text-muted">@servico.DataAceitacao.Value.ToString("dd/MM/yyyy HH:mm")</small>
+                                </div>
+                            </div>
+                        </li>
+                    }
+
+                    @if (servico.DataInicio.HasValue) {
+                        <li class="mb-3">
+                            <div class="d-flex">
+                                <div class="timeline-badge bg-info text-white me-3">
+                                    <i class="bi bi-play-circle"></i>
+                                </div>
+                                <div>
+                                    <p class="mb-0 fw-bold">Iniciado</p>
+                                    <small class="text-muted">@servico.DataInicio.Value.ToString("dd/MM/yyyy HH:mm")</small>
+                                </div>
+                            </div>
+                        </li>
+                    }
+
+                    @if (servico.DataConclusaoProfissional.HasValue) {
+                        <li class="mb-3">
+                            <div class="d-flex">
+                                <div class="timeline-badge bg-warning text-white me-3">
+                                    <i class="bi bi-hourglass-split"></i>
+                                </div>
+                                <div>
+                                    <p class="mb-0 fw-bold">Aguardando Confirmação</p>
+                                    <small class="text-muted">@servico.DataConclusaoProfissional.Value.ToString("dd/MM/yyyy HH:mm")</small>
+                                </div>
+                            </div>
+                        </li>
+                    }
+
+                    @if (servico.DataConclusaoFinal.HasValue) {
+                        <li class="mb-3">
+                            <div class="d-flex">
+                                <div class="timeline-badge bg-success text-white me-3">
+                                    <i class="bi bi-check-circle"></i>
+                                </div>
+                                <div>
+                                    <p class="mb-0 fw-bold">Concluído</p>
+                                    <small class="text-muted">@servico.DataConclusaoFinal.Value.ToString("dd/MM/yyyy HH:mm")</small>
+                                </div>
+                            </div>
+                        </li>
+                    }
+
+                    @if (servico.DataCancelamento.HasValue) {
+                        <li class="mb-3">
+                            <div class="d-flex">
+                                <div class="timeline-badge bg-danger text-white me-3">
+                                    <i class="bi bi-x-circle"></i>
+                                </div>
+                                <div>
+                                    <p class="mb-0 fw-bold">Cancelado</p>
+                                    <small class="text-muted">@servico.DataCancelamento.Value.ToString("dd/MM/yyyy HH:mm")</small>
+                                </div>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+
+        <!-- Mensagens Rápidas -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent border-0 pt-3">
+                <h5 class="mb-0"><i class="bi bi-chat-dots me-2"></i>Últimas Mensagens</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.MensagensRecentes.Any()) {
+                    <div class="list-group list-group-flush">
+                        @foreach (var msg in Model.MensagensRecentes.Take(5)) {
+                            <div class="list-group-item px-0">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1 small fw-bold">
+                                        @(msg.RemetenteId == servico.ClienteId ? servico.Cliente.Nome : servico.Profissional.Nome)
+                                        @if (msg.Texto.StartsWith("[SISTEMA]")) {
+                                            <span class="badge bg-secondary ms-1">Sistema</span>
+                                        }
+                                    </h6>
+                                    <small class="text-muted">@msg.DataEnvio.ToString("HH:mm")</small>
+                                </div>
+                                <p class="mb-1 small text-truncate">
+                                    @(msg.Texto.Length > 50 ? msg.Texto.Substring(0, 50) + "..." : msg.Texto)
+                                </p>
+                            </div>
+                        }
+                    </div>
+                    <div class="text-center mt-3">
+                        <a asp-action="Mensagens" asp-route-id="@(isCliente ? servico.ProfissionalId : servico.ClienteId)"
+                               class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-chat"></i> Ver Conversa Completa
+                        </a>
+                    </div>
+                } else {
+                    <p class="text-muted text-center mb-3">Nenhuma mensagem ainda.</p>
+                    <div class="text-center">
+                        <a asp-action="Mensagens" asp-route-id="@(isCliente ? servico.ProfissionalId : servico.ClienteId)"
+                               class="btn btn-sm btn-primary">
+                            <i class="bi bi-chat"></i> Iniciar Conversa
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    string GetEstadoBadgeClass(EstadoServico estado) {
+        return estado switch {
+            EstadoServico.Pendente => "bg-warning",
+            EstadoServico.Aceite => "bg-primary",
+            EstadoServico.Recusado => "bg-secondary",
+            EstadoServico.EmProgresso => "bg-info",
+            EstadoServico.AguardandoConfirmacao => "bg-warning",
+            EstadoServico.Concluido => "bg-success",
+            EstadoServico.Cancelado => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    string GetEstadoDisplay(EstadoServico estado) {
+        return estado switch {
+            EstadoServico.Pendente => "Pendente",
+            EstadoServico.Aceite => "Aceite",
+            EstadoServico.Recusado => "Recusado",
+            EstadoServico.EmProgresso => "Em Progresso",
+            EstadoServico.AguardandoConfirmacao => "Aguardando Confirmação",
+            EstadoServico.Concluido => "Concluído",
+            EstadoServico.Cancelado => "Cancelado",
+            _ => estado.ToString()
+        };
+    }
+}

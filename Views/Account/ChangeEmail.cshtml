@@ -1,0 +1,186 @@
+﻿@model EDSG.Controllers.ChangeEmailViewModel
+@{
+    ViewData["Title"] = "Alterar Email";
+    Layout = "_Layout";
+}
+
+<div class="min-vh-100 d-flex align-items-center justify-content-center py-4">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-5 col-md-7">
+                <!-- Largura aumentada para col-lg-5 -->
+                <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+                    <!-- Header -->
+                    <div class="card-header bg-warning text-white text-center py-3 border-0">
+                        <i class="bi bi-envelope fs-1 mb-2"></i>
+                        <h3 class="fw-bold mb-0">Alterar Email</h3>
+                    </div>
+
+                    <div class="card-body p-4">
+                        <form asp-controller="Account" asp-action="ChangeEmail" method="post" id="changeEmailForm">
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3 py-2 mb-3"></div>
+
+                            @if (TempData["SuccessMessage"] != null)
+                            {
+                                <div class="alert alert-success alert-dismissible fade show mb-3 rounded-3 py-2" role="alert">
+                                    <i class="bi bi-check-circle-fill me-2"></i>
+                                    @TempData["SuccessMessage"]
+                                    <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
+                                </div>
+                            }
+
+                            <div class="alert alert-info border-0 rounded-3 mb-3 py-2">
+                                <i class="bi bi-info-circle-fill me-2"></i>
+                                <span>Confirme o novo email</span>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold text-muted mb-1">
+                                    Email Atual
+                                </label>
+                                <input asp-for="CurrentEmail" class="form-control form-control-lg bg-light" readonly value="dagloriaedson257@gmail.com" />
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="NewEmail" class="form-label fw-semibold text-muted mb-1">
+                                    Novo Email
+                                </label>
+                                <input asp-for="NewEmail" class="form-control form-control-lg" type="email" placeholder="novo@email.com" />
+                                <span asp-validation-for="NewEmail" class="text-danger small"></span>
+                            </div>
+
+                            <div class="mb-4">
+                                <label asp-for="ConfirmNewEmail" class="form-label fw-semibold text-muted mb-1">
+                                    Confirmar
+                                </label>
+                                <input asp-for="ConfirmNewEmail" class="form-control form-control-lg" type="email" placeholder="confirmar@email.com" />
+                                <span asp-validation-for="ConfirmNewEmail" class="text-danger small"></span>
+                                <div id="emailMatchMessage" class="small mt-2"></div>
+                            </div>
+
+                            <div class="d-flex justify-content-between gap-3 mt-2">
+                                <a asp-controller="Account" asp-action="Profile" class="btn btn-outline-secondary flex-fill py-2">
+                                    <i class="bi bi-arrow-left me-2"></i> Cancelar
+                                </a>
+                                <button type="submit" class="btn btn-warning flex-fill py-2" id="submitBtn">
+                                    <i class="bi bi-envelope-check me-2"></i> Alterar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-control-lg {
+        padding: 0.75rem 1rem;
+        font-size: 1rem;
+        border-radius: 0.5rem;
+        border: 1px solid #e2e8f0;
+    }
+
+        .form-control-lg:focus {
+            border-color: #f59e0b;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
+        }
+
+    .btn-warning {
+        background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+        border: none;
+        color: white;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(245, 158, 11, 0.3);
+            color: white;
+        }
+
+    .btn-outline-secondary {
+        border: 1px solid #e2e8f0;
+        color: #1e293b;
+        font-weight: 500;
+    }
+
+        .btn-outline-secondary:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+        }
+
+    .bg-light {
+        background-color: #f8fafc !important;
+    }
+
+    .alert-info {
+        background-color: rgba(14, 165, 233, 0.1);
+        color: #0369a1;
+        border: none;
+    }
+
+    /* Dark mode */
+    [data-theme="dark"] .bg-light {
+        background-color: var(--color-bg-tertiary) !important;
+    }
+
+    [data-theme="dark"] .btn-outline-secondary {
+        border-color: var(--color-border);
+        color: var(--color-text-primary);
+    }
+
+        [data-theme="dark"] .btn-outline-secondary:hover {
+            background: var(--color-bg-tertiary);
+        }
+
+    [data-theme="dark"] .alert-info {
+        background-color: rgba(14, 165, 233, 0.2);
+        color: #7dd3fc;
+    }
+</style>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        const newEmail = document.getElementById('NewEmail');
+        const confirmEmail = document.getElementById('ConfirmNewEmail');
+        const emailMatchMessage = document.getElementById('emailMatchMessage');
+
+        function checkEmailMatch() {
+            if (!confirmEmail.value) {
+                emailMatchMessage.innerHTML = '';
+                return;
+            }
+
+            if (newEmail.value === confirmEmail.value) {
+                emailMatchMessage.innerHTML = '<i class="bi bi-check-circle-fill text-success me-1"></i> Os emails coincidem';
+                emailMatchMessage.className = 'small mt-2 text-success';
+            } else {
+                emailMatchMessage.innerHTML = '<i class="bi bi-x-circle-fill text-danger me-1"></i> Os emails não coincidem';
+                emailMatchMessage.className = 'small mt-2 text-danger';
+            }
+        }
+
+        if (newEmail && confirmEmail) {
+            newEmail.addEventListener('input', checkEmailMatch);
+            confirmEmail.addEventListener('input', checkEmailMatch);
+        }
+
+        document.getElementById('changeEmailForm')?.addEventListener('submit', function(e) {
+            if (newEmail.value !== confirmEmail.value) {
+                e.preventDefault();
+                alert('Os emails não coincidem.');
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> A processar...';
+        });
+    </script>
+}

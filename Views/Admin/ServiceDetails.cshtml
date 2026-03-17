@@ -1,0 +1,338 @@
+﻿@model EDSG.Models.Servico
+@{
+    ViewData["Title"] = $"Serviço #{Model.Id}";
+}
+
+@functions {
+    string GetStatusBadgeClass(EstadoServico status)
+    {
+        return status switch
+        {
+            EstadoServico.Pendente => "bg-warning text-dark",
+            EstadoServico.Aceite => "bg-primary",
+            EstadoServico.EmProgresso => "bg-info",
+            EstadoServico.AguardandoConfirmacao => "bg-secondary",
+            EstadoServico.Concluido => "bg-success",
+            EstadoServico.Recusado => "bg-dark",
+            EstadoServico.Cancelado => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    string GetStatusDisplay(EstadoServico status)
+    {
+        return status switch
+        {
+            EstadoServico.Pendente => "Pendente",
+            EstadoServico.Aceite => "Aceite",
+            EstadoServico.EmProgresso => "Em Progresso",
+            EstadoServico.AguardandoConfirmacao => "Aguardando Confirmação",
+            EstadoServico.Concluido => "Concluído",
+            EstadoServico.Recusado => "Recusado",
+            EstadoServico.Cancelado => "Cancelado",
+            _ => status.ToString()
+        };
+    }
+}
+
+<div class="container-fluid">
+    <!-- Cabeçalho -->
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a asp-action="Services">Serviços</a></li>
+                    <li class="breadcrumb-item active">Serviço #@Model.Id</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Services" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Voltar
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Coluna Principal -->
+        <div class="col-lg-8">
+            <!-- Detalhes do Serviço -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-info-circle me-2"></i>Detalhes do Serviço
+                    </h5>
+                    <span class="badge @GetStatusBadgeClass(Model.Estado) p-2">@GetStatusDisplay(Model.Estado)</span>
+                </div>
+                <div class="card-body">
+                    <div class="mb-4">
+                        <h4 class="fw-bold">@Model.Titulo</h4>
+                        <p class="text-muted">@Model.Descricao</p>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <span class="text-muted small d-block">Categoria</span>
+                                <span class="fw-medium">@(Model.Categoria ?? "Não especificada")</span>
+                            </div>
+                            <div class="mb-3">
+                                <span class="text-muted small d-block">Localização</span>
+                                <span class="fw-medium">@(Model.Localizacao ?? "Não especificada")</span>
+                            </div>
+                            <div class="mb-3">
+                                <span class="text-muted small d-block">Preço Acordado</span>
+                                <span class="fw-bold text-success h4">€@Model.PrecoAcordado.ToString("F2")</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <span class="text-muted small d-block">Data Solicitação</span>
+                                <span class="fw-medium">@Model.DataSolicitacao.ToString("dd/MM/yyyy HH:mm")</span>
+                            </div>
+                            @if (Model.DataAceitacao.HasValue)
+                            {
+                                <div class="mb-3">
+                                    <span class="text-muted small d-block">Data Aceitação</span>
+                                    <span class="fw-medium">@Model.DataAceitacao.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                                </div>
+                            }
+                            @if (Model.DataConclusaoFinal.HasValue)
+                            {
+                                <div class="mb-3">
+                                    <span class="text-muted small d-block">Data Conclusão</span>
+                                    <span class="fw-medium">@Model.DataConclusaoFinal.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.Motivo))
+                            {
+                                <div class="mb-3">
+                                    <span class="text-muted small d-block">@(Model.Estado == EstadoServico.Cancelado ? "Motivo Cancelamento" : "Motivo Recusa")</span>
+                                    <span class="fw-medium">@Model.Motivo</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(Model.ObservacoesProfissional))
+                    {
+                        <div class="alert alert-light border mb-3">
+                            <span class="text-muted small d-block mb-1">Observações do Profissional</span>
+                            <p class="mb-0">@Model.ObservacoesProfissional</p>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.ObservacoesCliente))
+                    {
+                        <div class="alert alert-light border mb-3">
+                            <span class="text-muted small d-block mb-1">Observações do Cliente</span>
+                            <p class="mb-0">@Model.ObservacoesCliente</p>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Avaliação -->
+            @if (Model.Avaliacao != null)
+            {
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0"><i class="bi bi-star-fill text-warning me-2"></i>Avaliação</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex align-items-start gap-3">
+                            <div class="text-center">
+                                <div class="display-4 fw-bold text-warning">@Model.Avaliacao.Nota</div>
+                                <div class="small">/ 5</div>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="mb-2">
+                                    @for (int i = 1; i <= 5; i++)
+                                    {
+                                        if (i <= Model.Avaliacao.Nota)
+                                        {
+                                            <i class="bi bi-star-fill text-warning"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-star text-warning"></i>
+                                        }
+                                    }
+                                    <span class="ms-2 small text-muted">
+                                        por @(Model.Avaliacao.Avaliador?.Nome ?? "Utilizador")
+                                    </span>
+                                </div>
+                                <p class="mb-2">@Model.Avaliacao.Comentario</p>
+                                <small class="text-muted">@Model.Avaliacao.DataAvaliacao.ToString("dd/MM/yyyy HH:mm")</small>
+
+                                @if (!string.IsNullOrEmpty(Model.Avaliacao.Resposta))
+                                {
+                                    <div class="mt-3 ps-4 border-start border-3">
+                                        <strong>Resposta do Profissional:</strong>
+                                        <p class="mb-1">@Model.Avaliacao.Resposta</p>
+                                        <small class="text-muted">@(Model.Avaliacao.DataResposta?.ToString("dd/MM/yyyy HH:mm"))</small>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Coluna Lateral -->
+        <div class="col-lg-4">
+            <!-- Participantes -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-people me-2"></i>Participantes</h5>
+                </div>
+                <div class="card-body">
+                    <h6 class="text-muted mb-2">Cliente</h6>
+                    <div class="d-flex align-items-center mb-4 p-3 bg-light rounded">
+                        <div class="avatar me-3">
+                            <div class="bg-info text-white rounded-circle d-flex align-items-center justify-content-center"
+                                 style="width: 48px; height: 48px;">
+                                <span class="fw-bold">@Model.Cliente?.Nome.Substring(0, 1).ToUpper()</span>
+                            </div>
+                        </div>
+                        <div>
+                            <strong>@Model.Cliente?.Nome</strong>
+                            <br>
+                            <small class="text-muted">@Model.Cliente?.Email</small>
+                        </div>
+                    </div>
+
+                    <h6 class="text-muted mb-2">Profissional</h6>
+                    <div class="d-flex align-items-center p-3 bg-light rounded">
+                        <div class="avatar me-3">
+                            <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center"
+                                 style="width: 48px; height: 48px;">
+                                <span class="fw-bold">@Model.Profissional?.Nome.Substring(0, 1).ToUpper()</span>
+                            </div>
+                        </div>
+                        <div>
+                            <strong>@Model.Profissional?.Nome</strong>
+                            <br>
+                            <small class="text-muted">@Model.Profissional?.Email</small>
+                            @if (!string.IsNullOrEmpty(Model.Profissional?.Categoria))
+                            {
+                                <br>
+                                <small class="text-muted">@Model.Profissional.Categoria</small>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-white">
+                    <div class="d-grid gap-2">
+                        <a asp-action="ViewUserProfile" asp-route-id="@Model.ClienteId"
+                           class="btn btn-sm btn-outline-info">
+                            <i class="bi bi-person me-1"></i> Ver Perfil do Cliente
+                        </a>
+                        <a asp-action="ViewUserProfile" asp-route-id="@Model.ProfissionalId"
+                           class="btn btn-sm btn-outline-success">
+                            <i class="bi bi-person-badge me-1"></i> Ver Perfil do Profissional
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Linha do Tempo -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Linha do Tempo</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled timeline">
+                        <li class="timeline-item mb-3">
+                            <div class="d-flex">
+                                <div class="timeline-marker bg-primary me-3"></div>
+                                <div>
+                                    <strong>Solicitação</strong>
+                                    <div class="small text-muted">@Model.DataSolicitacao.ToString("dd/MM/yyyy HH:mm")</div>
+                                </div>
+                            </div>
+                        </li>
+                        @if (Model.DataAceitacao.HasValue)
+                        {
+                            <li class="timeline-item mb-3">
+                                <div class="d-flex">
+                                    <div class="timeline-marker bg-success me-3"></div>
+                                    <div>
+                                        <strong>Aceitação</strong>
+                                        <div class="small text-muted">@Model.DataAceitacao.Value.ToString("dd/MM/yyyy HH:mm")</div>
+                                    </div>
+                                </div>
+                            </li>
+                        }
+                        @if (Model.DataInicio.HasValue)
+                        {
+                            <li class="timeline-item mb-3">
+                                <div class="d-flex">
+                                    <div class="timeline-marker bg-info me-3"></div>
+                                    <div>
+                                        <strong>Início</strong>
+                                        <div class="small text-muted">@Model.DataInicio.Value.ToString("dd/MM/yyyy HH:mm")</div>
+                                    </div>
+                                </div>
+                            </li>
+                        }
+                        @if (Model.DataConclusaoProfissional.HasValue)
+                        {
+                            <li class="timeline-item mb-3">
+                                <div class="d-flex">
+                                    <div class="timeline-marker bg-warning me-3"></div>
+                                    <div>
+                                        <strong>Conclusão (Profissional)</strong>
+                                        <div class="small text-muted">@Model.DataConclusaoProfissional.Value.ToString("dd/MM/yyyy HH:mm")</div>
+                                    </div>
+                                </div>
+                            </li>
+                        }
+                        @if (Model.DataConclusaoFinal.HasValue)
+                        {
+                            <li class="timeline-item">
+                                <div class="d-flex">
+                                    <div class="timeline-marker bg-success me-3"></div>
+                                    <div>
+                                        <strong>Conclusão Final</strong>
+                                        <div class="small text-muted">@Model.DataConclusaoFinal.Value.ToString("dd/MM/yyyy HH:mm")</div>
+                                    </div>
+                                </div>
+                            </li>
+                        }
+                        @if (Model.DataCancelamento.HasValue)
+                        {
+                            <li class="timeline-item">
+                                <div class="d-flex">
+                                    <div class="timeline-marker bg-danger me-3"></div>
+                                    <div>
+                                        <strong>Cancelamento</strong>
+                                        <div class="small text-muted">@Model.DataCancelamento.Value.ToString("dd/MM/yyyy HH:mm")</div>
+                                    </div>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .timeline-marker {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        margin-top: 4px;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        $(function () {
+            $('[data-bs-toggle="tooltip"]').tooltip();
+        });
+    </script>
+}

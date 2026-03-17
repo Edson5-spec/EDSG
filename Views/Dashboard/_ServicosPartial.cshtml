@@ -1,0 +1,107 @@
+﻿@model List<EDSG.Models.Servico>
+@{
+    var isProfissional = ViewBag.IsProfissional as bool? ?? false;
+    var modo = ViewBag.Modo as string ?? "Cliente";
+}
+
+@functions {
+    string GetEstadoBadgeClass(EstadoServico estado) {
+        return estado switch {
+            EstadoServico.Pendente => "bg-warning",
+            EstadoServico.Aceite => "bg-primary",
+            EstadoServico.EmProgresso => "bg-info",
+            EstadoServico.AguardandoConfirmacao => "bg-warning",
+            EstadoServico.Concluido => "bg-success",
+            EstadoServico.Recusado => "bg-secondary",
+            EstadoServico.Cancelado => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    string GetEstadoDisplay(EstadoServico estado) {
+        return estado switch {
+            EstadoServico.Pendente => "Pendente",
+            EstadoServico.Aceite => "Aceite",
+            EstadoServico.EmProgresso => "Em Progresso",
+            EstadoServico.AguardandoConfirmacao => "Aguardando Confirmação",
+            EstadoServico.Concluido => "Concluído",
+            EstadoServico.Recusado => "Recusado",
+            EstadoServico.Cancelado => "Cancelado",
+            _ => estado.ToString()
+        };
+    }
+}
+
+@if (Model != null && Model.Any()) {
+    @foreach (var servico in Model) {
+        <tr class="servico-item"
+            data-estado="@servico.Estado.ToString()"
+            data-data="@servico.DataSolicitacao.ToString("yyyy-MM-dd")"
+            data-preco="@servico.PrecoAcordado"
+            data-titulo="@servico.Titulo.ToLower()">
+            <td>
+                <div class="fw-semibold">@servico.Titulo</div>
+                @if (!string.IsNullOrEmpty(servico.Categoria)) {
+                    <small class="text-muted">@servico.Categoria</small>
+                }
+            </td>
+            <td>
+                @if (isProfissional) {
+                    if (servico.Cliente != null) {
+                        <div>
+                            <div class="fw-semibold">@servico.Cliente.Nome</div>
+                            <small class="text-muted">@servico.Cliente.Email</small>
+                        </div>
+                    } else {
+                        <span class="text-muted">N/A</span>
+                    }
+                } else {
+                    if (servico.Profissional != null) {
+                        <div>
+                            <div class="fw-semibold">@servico.Profissional.Nome</div>
+                            <small class="text-muted">@servico.Profissional.Categoria</small>
+                        </div>
+                    } else {
+                        <span class="text-muted">N/A</span>
+                    }
+                }
+            </td>
+            <td>
+                <span class="badge @GetEstadoBadgeClass(servico.Estado) p-2">
+                    @GetEstadoDisplay(servico.Estado)
+                </span>
+            </td>
+            <td>
+                <div>Solicitado: @servico.DataSolicitacao.ToString("dd/MM/yyyy")</div>
+                @if (servico.DataConclusaoFinal.HasValue) {
+                    <small class="text-muted">Concluído: @servico.DataConclusaoFinal.Value.ToString("dd/MM/yyyy")</small>
+                }
+            </td>
+            <td>
+                <strong class="text-primary preco-valor">€@servico.PrecoAcordado.ToString("F2")</strong>
+            </td>
+            <td class="text-end">
+                <div class="btn-group btn-group-sm" role="group">
+                    <a asp-controller="Dashboard" asp-action="DetalhesServico" asp-route-id="@servico.Id"
+                           class="btn btn-outline-primary" title="Ver detalhes">
+                        <i class="bi bi-eye"></i>
+                    </a>
+                    
+                    @if (servico.Estado == EstadoServico.Pendente && !isProfissional) {
+                        <a asp-controller="Dashboard" asp-action="EditarServico" asp-route-id="@servico.Id"
+                               class="btn btn-outline-warning" title="Editar">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                    }
+                </div>
+            </td>
+        </tr>
+    }
+} else {
+    <tr>
+        <td colspan="6" class="text-center py-5">
+            <i class="bi bi-search display-4 text-muted mb-3"></i>
+            <p class="text-muted">Nenhum serviço encontrado</p>
+        </td>
+    </tr>
+}

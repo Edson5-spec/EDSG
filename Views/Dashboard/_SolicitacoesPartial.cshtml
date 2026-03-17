@@ -1,0 +1,21 @@
+﻿@model List<EDSG.Models.Servico>
+
+@if (Model != null && Model.Any()) {
+    @foreach (var servico in Model) {
+        <a asp-action="DetalhesServico" asp-route-id="@servico.Id" class="list-group-item list-group-item-action">
+            <div class="d-flex w-100 justify-content-between">
+                <h6 class="mb-1 fw-bold">@servico.Titulo</h6>
+                <small class="text-muted">@servico.DataSolicitacao.ToString("dd/MM HH:mm")</small>
+            </div>
+            <p class="mb-1 small">
+                <i class="bi bi-person me-1"></i> Cliente: @servico.Cliente?.Nome
+            </p>
+            <span class="badge bg-warning">Pendente</span>
+        </a>
+    }
+} else {
+    <div class="text-center py-4">
+        <i class="bi bi-inbox display-4 text-muted"></i>
+        <p class="mt-2 text-muted">Nenhuma solicitação pendente</p>
+    </div>
+}

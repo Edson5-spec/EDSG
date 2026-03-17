@@ -1,0 +1,181 @@
+﻿@model List<ApplicationUser>
+@{
+    ViewData["Title"] = "Favoritos";
+    var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+}
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Favoritos</li>
+                </ol>
+            </nav>
+            
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">
+                        <i class="bi bi-star-fill text-warning me-2"></i> Meus Favoritos
+                    </h1>
+                    <p class="text-muted mb-0">
+                        @(Model.Any() ? $"Você tem {Model.Count} profissional(is) favorito(s)" : "Você ainda não tem favoritos")
+                    </p>
+                </div>
+                <a asp-controller="Home" asp-action="Procurar" class="btn btn-primary">
+                    <i class="bi bi-search me-2"></i> Explorar Profissionais
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body text-center py-5">
+                        <i class="bi bi-star display-1 text-muted mb-3"></i>
+                        <h4 class="text-muted mb-3">Nenhum profissional favorito</h4>
+                        <p class="text-muted mb-4">Explore profissionais e adicione aos favoritos para encontrá-los facilmente depois.</p>
+                        <a asp-controller="Home" asp-action="Procurar" class="btn btn-primary px-4">
+                            <i class="bi bi-search me-2"></i> Procurar Profissionais
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var prof in Model)
+            {
+                var avaliacaoMedia = prof.AvaliacaoMedia;
+                var totalAvaliacoes = prof.TotalAvaliacoes;
+                var precoDisplay = prof.PrecoBase?.ToString("F0") ?? "0";
+                
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 shadow-sm border-0 hover-card">
+                        <div class="card-body">
+                            <!-- Cabeçalho com avatar e nome -->
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="avatar-container me-3">
+                                    @if (!string.IsNullOrEmpty(prof.FotoPerfil))
+                                    {
+                                        <img src="@prof.FotoPerfil" class="avatar-img rounded-circle" style="width: 60px; height: 60px; object-fit: cover;" alt="@prof.Nome">
+                                    }
+                                    else
+                                    {
+                                        <div class="avatar-placeholder rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" 
+                                             style="width: 60px; height: 60px; font-size: 1.5rem;">
+                                            @prof.Nome.Substring(0, 1).ToUpper()
+                                        </div>
+                                    }
+                                </div>
+                                <div class="flex-grow-1">
+                                    <h5 class="mb-1 fw-bold">
+                                        @prof.Nome
+                                        @if (prof.IsPremium)
+                                        {
+                                            <i class="bi bi-star-fill text-warning ms-1" style="font-size: 0.9rem;" title="Premium"></i>
+                                        }
+                                    </h5>
+                                    <div class="d-flex align-items-center small text-muted">
+                                        <i class="bi bi-geo-alt me-1"></i>
+                                        <span>@(prof.Localizacao ?? "Localização não informada")</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Informações profissionais -->
+                            <div class="mb-3">
+                                <div class="d-flex flex-wrap gap-2 mb-2">
+                                    <span class="badge bg-primary bg-opacity-10 text-primary border-0 px-3 py-2">
+                                        <i class="bi bi-briefcase me-1"></i> @(prof.Categoria ?? "Profissional")
+                                    </span>
+                                    @if (!string.IsNullOrEmpty(prof.Especialidade))
+                                    {
+                                        <span class="badge bg-info bg-opacity-10 text-info border-0 px-3 py-2">
+                                            <i class="bi bi-star me-1"></i> @prof.Especialidade
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- Avaliação -->
+                            <div class="mb-3">
+                                <div class="d-flex align-items-center">
+                                    <div class="me-2">
+                                        @{
+                                            double rating = avaliacaoMedia;
+                                            int fullStars = (int)Math.Floor(rating);
+                                            bool hasHalfStar = (rating - fullStars) >= 0.5;
+                                        }
+                                        @for (int i = 0; i < fullStars; i++)
+                                        {
+                                            <i class="bi bi-star-fill text-warning"></i>
+                                        }
+                                        @if (hasHalfStar)
+                                        {
+                                            <i class="bi bi-star-half text-warning"></i>
+                                        }
+                                        @for (int i = fullStars + (hasHalfStar ? 1 : 0); i < 5; i++)
+                                        {
+                                            <i class="bi bi-star text-muted"></i>
+                                        }
+                                    </div>
+                                    <span class="fw-bold me-1">@avaliacaoMedia.ToString("F1")</span>
+                                    <small class="text-muted">(@totalAvaliacoes avaliações)</small>
+                                </div>
+                                <div class="mt-1">
+                                    <small class="text-muted">
+                                        <i class="bi bi-cash me-1"></i> €@precoDisplay/hora
+                                    </small>
+                                </div>
+                            </div>
+
+                            <!-- Bio resumida -->
+                            @if (!string.IsNullOrEmpty(prof.Bio))
+                            {
+                                <p class="small text-muted mb-3 line-clamp-2">
+                                    @(prof.Bio.Length > 100 ? prof.Bio.Substring(0, 100) + "..." : prof.Bio)
+                                </p>
+                            }
+
+                            <!-- Ações -->
+                            <div class="d-flex gap-2 mt-3">
+                                <a asp-controller="Home" asp-action="DetalhesProfissional" asp-route-id="@prof.Id" 
+                                   class="btn btn-outline-primary flex-fill" title="Ver perfil completo">
+                                    <i class="bi bi-person me-1"></i> Perfil
+                                </a>
+                                <a asp-controller="Dashboard" asp-action="Mensagens" asp-route-id="@prof.Id" 
+                                   class="btn btn-outline-info flex-fill" title="Enviar mensagem">
+                                    <i class="bi bi-chat me-1"></i> Mensagem
+                                </a>
+                                <a asp-controller="Dashboard" asp-action="NovoServico" asp-route-profissionalId="@prof.Id" 
+                                   class="btn btn-primary flex-fill" title="Solicitar serviço">
+                                    <i class="bi bi-briefcase me-1"></i> Solicitar
+                                </a>
+                            </div>
+                        </div>
+                        
+                        <!-- Footer com remover favorito -->
+                        <div class="card-footer bg-transparent border-0 pt-0 pb-3 px-3">
+                            <form asp-action="RemoverFavorito" asp-controller="Dashboard" method="post" 
+                                  onsubmit="return confirm('Remover @prof.Nome dos favoritos?')">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="profissionalId" value="@prof.Id" />
+                                <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                                    <i class="bi bi-star me-1"></i> Remover dos favoritos
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

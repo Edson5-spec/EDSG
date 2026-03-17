@@ -1,0 +1,688 @@
+﻿@model EDSG.Models.MensagensViewModel
+@{
+    ViewData["Title"] = "Mensagens";
+}
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Mensagens</li>
+                </ol>
+            </nav>
+            
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">
+                        <i class="bi bi-chat-dots text-primary me-2"></i> Mensagens
+                    </h1>
+                    <p class="text-muted mb-0">Gerencie suas conversas</p>
+                </div>
+                <div class="btn-group">
+                    <a asp-action="NovaConversa" class="btn btn-primary">
+                        <i class="bi bi-plus-circle me-2"></i> Nova Conversa
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Lista de conversas -->
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0">
+                        <i class="bi bi-chat-text me-2 text-primary"></i> Conversas
+                        <span class="badge bg-primary ms-2" id="totalConversas">@(Model.Conversas?.Count ?? 0)</span>
+                    </h5>
+                </div>
+                <div class="card-body p-0 conversation-list" id="conversasContainer" style="max-height: 600px; overflow-y: auto;">
+                    @if (Model.Conversas != null && Model.Conversas.Any())
+                    {
+                        @foreach (var conversa in Model.Conversas.OrderByDescending(c => c.UltimaMensagem.DataEnvio))
+                        {
+                            var isActive = conversa.OutroUsuarioId == Model.ConversaAtualId;
+                            <a href="@Url.Action("Mensagens", "Dashboard", new { id = conversa.OutroUsuarioId })"
+                               class="conversation-item d-block p-3 border-bottom @(isActive ? "active" : "")"
+                               data-id="@conversa.OutroUsuarioId">
+                                <div class="d-flex align-items-center">
+                                    <div class="flex-shrink-0 position-relative">
+                                        @if (!string.IsNullOrEmpty(conversa.OutroUsuario?.FotoPerfil))
+                                        {
+                                            <img src="@conversa.OutroUsuario.FotoPerfil" 
+                                                 class="rounded-circle" 
+                                                 style="width: 50px; height: 50px; object-fit: cover;"
+                                                 alt="@conversa.OutroUsuario.Nome">
+                                        }
+                                        else
+                                        {
+                                            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center"
+                                                 style="width: 50px; height: 50px; font-size: 1.2rem;">
+                                                @(conversa.OutroUsuario?.Nome?.Substring(0, 1) ?? "?")
+                                            </div>
+                                        }
+                                        @if (conversa.IsFavorito)
+                                        {
+                                            <span class="position-absolute bottom-0 end-0">
+                                                <i class="bi bi-star-fill text-warning small"></i>
+                                            </span>
+                                        }
+                                    </div>
+                                    <div class="flex-grow-1 ms-3 min-width-0">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <h6 class="mb-0 fw-bold text-truncate">@(conversa.OutroUsuario?.Nome ?? "Usuário")</h6>
+                                            <small class="text-muted flex-shrink-0">
+                                                @conversa.UltimaMensagem.DataEnvio.ToLocalTime().ToString("HH:mm")
+                                            </small>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <p class="text-muted small mb-0 text-truncate" style="max-width: 150px;">
+                                                @if (conversa.UltimaMensagem.RemetenteId == Model.UsuarioId)
+                                                {
+                                                    <span class="text-primary me-1">Você:</span>
+                                                }
+                                                @(conversa.UltimaMensagem.Texto.Length > 30 
+                                                    ? conversa.UltimaMensagem.Texto.Substring(0, 30) + "..." 
+                                                    : conversa.UltimaMensagem.Texto)
+                                            </p>
+                                            @if (conversa.MensagensNaoLidas > 0)
+                                            {
+                                                <span class="badge bg-danger rounded-pill flex-shrink-0 unread-count-badge">@conversa.MensagensNaoLidas</span>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </a>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-chat display-4 text-muted mb-3"></i>
+                            <p class="text-muted mb-3">Nenhuma conversa ainda</p>
+                            <a asp-action="NovaConversa" class="btn btn-primary btn-sm">
+                                <i class="bi bi-plus-circle me-1"></i> Iniciar conversa
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Área de mensagens -->
+        <div class="col-md-8">
+            @if (!string.IsNullOrEmpty(Model.ConversaAtualId))
+            {
+                var conversaAtual = Model.Conversas?.FirstOrDefault(c => c.OutroUsuarioId == Model.ConversaAtualId);
+                var destinatarioNome = conversaAtual?.OutroUsuario?.Nome ?? "usuário";
+                var destinatarioFoto = conversaAtual?.OutroUsuario?.FotoPerfil;
+                
+                <div class="card shadow-sm d-flex flex-column" id="chatContainer" style="height: 700px;">
+                    <!-- Header da conversa -->
+                    <div class="card-header bg-white py-3">
+                        <div class="d-flex align-items-center">
+                            <div class="position-relative me-3">
+                                @if (!string.IsNullOrEmpty(destinatarioFoto))
+                                {
+                                    <img src="@destinatarioFoto" 
+                                         class="rounded-circle" 
+                                         style="width: 45px; height: 45px; object-fit: cover;"
+                                         alt="@destinatarioNome">
+                                }
+                                else
+                                {
+                                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center"
+                                         style="width: 45px; height: 45px; font-size: 1.2rem;">
+                                        @destinatarioNome.Substring(0, 1).ToUpper()
+                                    </div>
+                                }
+                                <span class="position-absolute bottom-0 end-0 bg-success rounded-circle" 
+                                      style="width: 10px; height: 10px; border: 2px solid white;"></span>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h5 class="mb-0">@destinatarioNome</h5>
+                                <small class="text-muted" id="statusIndicator">Online</small>
+                            </div>
+                            <div>
+                                <form asp-action="ApagarConversa" method="post" class="d-inline"
+                                      onsubmit="return confirm('Tem certeza que deseja apagar toda esta conversa?')">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="destinatarioId" value="@Model.ConversaAtualId" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lista de mensagens -->
+                    <div class="card-body overflow-auto" id="mensagensContainer" style="height: 500px; background-color: #f8f9fa;">
+                        @if (Model.MensagensConversa != null && Model.MensagensConversa.Any())
+                        {
+                            DateTime? ultimaData = null;
+                            
+                            @foreach (var msg in Model.MensagensConversa.OrderBy(m => m.DataEnvio))
+                            {
+                                var dataMsg = msg.DataEnvio.ToLocalTime().Date;
+                                
+                                @if (!ultimaData.HasValue || ultimaData.Value != dataMsg)
+                                {
+                                    <div class="text-center my-3">
+                                        <span class="badge bg-light text-muted px-3 py-2">
+                                            @msg.DataEnvio.ToLocalTime().ToString("dd MMMM yyyy")
+                                        </span>
+                                    </div>
+                                    ultimaData = dataMsg;
+                                }
+                                
+                                var isRemetente = msg.RemetenteId == Model.UsuarioId;
+                                
+                                <div class="d-flex mb-3 @(isRemetente ? "justify-content-end" : "justify-content-start")">
+                                    @if (isRemetente)
+                                    {
+                                        <!-- MINHA MENSAGEM - Azul -->
+                                        <div class="message-bubble message-sent">
+                                            <div class="message-text">@msg.Texto</div>
+                                            <div class="message-time">
+                                                @msg.DataEnvio.ToLocalTime().ToString("HH:mm")
+                                                <i class="bi @(msg.IsLida ? "bi-check-all" : "bi-check")"></i>
+                                            </div>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <!-- MENSAGEM DO OUTRO - Preto suave -->
+                                        <div class="message-bubble message-received">
+                                            <div class="message-text">@msg.Texto</div>
+                                            <div class="message-time">
+                                                @msg.DataEnvio.ToLocalTime().ToString("HH:mm")
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="h-100 d-flex align-items-center justify-content-center">
+                                <div class="text-center">
+                                    <i class="bi bi-chat display-4 text-muted mb-3"></i>
+                                    <h6 class="text-muted">Nenhuma mensagem ainda</h6>
+                                    <p class="text-muted small">Envie a primeira mensagem para @destinatarioNome</p>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Formulário de envio -->
+                    <div class="card-footer bg-white border-top p-3">
+                        <form id="formEnviarMensagem" onsubmit="return false;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="destinatarioId" value="@Model.ConversaAtualId" id="destinatarioId" />
+                            <div class="input-group">
+                                <textarea name="texto" 
+                                          class="form-control" 
+                                          id="mensagemTexto"
+                                          rows="1"
+                                          placeholder="Digite sua mensagem..."
+                                          style="resize: none;"
+                                          required></textarea>
+                                <button type="button" class="btn btn-primary" id="btnEnviar" onclick="enviarMensagem()">
+                                    <i class="bi bi-send"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="card shadow-sm h-100">
+                    <div class="card-body d-flex align-items-center justify-content-center">
+                        <div class="text-center">
+                            <i class="bi bi-chat display-4 text-muted mb-3"></i>
+                            <h4 class="text-muted mb-3">Nenhuma conversa selecionada</h4>
+                            <p class="text-muted mb-4">Selecione uma conversa da lista ou inicie uma nova conversa.</p>
+                            <a asp-action="NovaConversa" class="btn btn-primary">
+                                <i class="bi bi-plus-circle me-2"></i> Nova Conversa
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .message-bubble {
+        animation: none !important;
+        transition: none !important;
+        transform: none !important;
+    }
+    
+    .conversation-item {
+        transition: all 0.2s ease;
+        border-left: 3px solid transparent !important;
+        text-decoration: none;
+        color: inherit;
+        position: relative;
+    }
+    
+    .conversation-item:hover {
+        background-color: #e6f2ff !important;
+        border-left: 3px solid #0d6efd !important;
+        transform: translateX(4px);
+    }
+    
+    .conversation-item:hover * {
+        color: #000000 !important;
+    }
+    
+    .conversation-item:hover .badge.bg-danger {
+        background-color: #dc3545 !important;
+        color: white !important;
+    }
+    
+    .conversation-item:hover .text-muted {
+        color: #333333 !important;
+    }
+    
+    .conversation-item.active {
+        background-color: #e3f2fd !important;
+        border-left: 3px solid #0d6efd !important;
+    }
+    
+    .conversation-item.active * {
+        color: #000000 !important;
+    }
+    
+    .message-bubble.message-received {
+        background: #1a1a1a !important;
+        background-color: #1a1a1a !important;
+        color: #ffffff !important;
+        border: 1px solid #333333 !important;
+        max-width: 70%;
+        padding: 12px 16px;
+        border-radius: 18px;
+        border-bottom-left-radius: 4px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        position: relative;
+        word-wrap: break-word;
+    }
+    
+    .message-bubble.message-received .message-time,
+    .message-bubble.message-received small {
+        color: rgba(255, 255, 255, 0.7) !important;
+        font-size: 0.65rem;
+        margin-top: 4px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+    
+    .message-bubble.message-sent {
+        background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+        color: #ffffff !important;
+        max-width: 70%;
+        padding: 12px 16px;
+        border-radius: 18px;
+        border-bottom-right-radius: 4px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        position: relative;
+        word-wrap: break-word;
+    }
+    
+    .message-bubble.message-sent .message-time,
+    .message-bubble.message-sent small {
+        color: rgba(255, 255, 255, 0.7) !important;
+        font-size: 0.65rem;
+        margin-top: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 4px;
+    }
+    
+    .message-bubble.message-sent .bi-check,
+    .message-bubble.message-sent .bi-check-all {
+        color: rgba(255, 255, 255, 0.7) !important;
+        font-size: 1rem;
+    }
+    
+    .message-text {
+        font-size: 0.95rem;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        color: inherit !important;
+    }
+    
+    .badge.bg-light {
+        background-color: #e9ecef !important;
+        color: #495057 !important;
+        font-weight: normal;
+        font-size: 0.8rem;
+    }
+    
+    .bg-success.rounded-circle {
+        box-shadow: 0 0 0 2px white;
+    }
+    
+    .unread-count-badge {
+        background-color: #dc3545 !important;
+        color: white !important;
+    }
+    
+    #mensagensContainer::-webkit-scrollbar,
+    .conversation-list::-webkit-scrollbar {
+        width: 6px;
+    }
+    
+    #mensagensContainer::-webkit-scrollbar-track,
+    .conversation-list::-webkit-scrollbar-track {
+        background: #f1f1f1;
+    }
+    
+    #mensagensContainer::-webkit-scrollbar-thumb,
+    .conversation-list::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 3px;
+    }
+    
+    #mensagensContainer::-webkit-scrollbar-thumb:hover,
+    .conversation-list::-webkit-scrollbar-thumb:hover {
+        background: #555;
+    }
+    
+    .btn-primary,
+    .btn-primary:hover,
+    .btn-primary:focus,
+    .btn-primary:active {
+        color: #ffffff !important;
+        background-color: #0d6efd !important;
+        border-color: #0d6efd !important;
+    }
+    
+    .btn-primary i,
+    .btn-primary:hover i,
+    .btn-primary:focus i,
+    .btn-primary:active i {
+        color: #ffffff !important;
+    }
+    
+    .btn-outline-danger {
+        color: #dc3545 !important;
+        border-color: #dc3545 !important;
+    }
+    
+    .btn-outline-danger i {
+        color: #dc3545 !important;
+    }
+    
+    .btn-outline-danger:hover,
+    .btn-outline-danger:hover i {
+        color: #ffffff !important;
+        background-color: #dc3545 !important;
+        border-color: #dc3545 !important;
+    }
+    
+    @@media (max-width: 768px) {
+        .message-bubble {
+            max-width: 85%;
+        }
+        
+        .rounded-circle {
+            width: 40px !important;
+            height: 40px !important;
+            font-size: 1rem !important;
+        }
+        
+        h6 {
+            font-size: 0.9rem;
+        }
+    }
+</style>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="~/js/realtime-silencioso.js" asp-append-version="true"></script>
+    <script>
+        let intervalMensagens = null;
+        let intervalConversas = null;
+        let intervalContador = null;
+        let ultimoScrollTop = 0;
+
+        $(document).ready(function() {
+            console.log("Página de mensagens carregada");
+            
+            const currentConversaId = '@Model.ConversaAtualId';
+            const usuarioId = '@Model.UsuarioId';
+            
+            if (currentConversaId) {
+                setTimeout(function() {
+                    const container = document.getElementById('mensagensContainer');
+                    if (container) {
+                        container.scrollTop = container.scrollHeight;
+                        ultimoScrollTop = container.scrollHeight;
+                    }
+                    document.getElementById('mensagemTexto')?.focus();
+                }, 100);
+                
+                const textarea = document.getElementById('mensagemTexto');
+                if (textarea) {
+                    textarea.addEventListener('input', function() {
+                        this.style.height = 'auto';
+                        this.style.height = (this.scrollHeight) + 'px';
+                    });
+                    
+                    textarea.addEventListener('keydown', function(e) {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                            e.preventDefault();
+                            enviarMensagem();
+                        }
+                    });
+                }
+                
+                iniciarAtualizacoesAutomaticas();
+            }
+            
+            atualizarContadorMensagens();
+            intervalContador = setInterval(atualizarContadorMensagens, 10000);
+        });
+
+        function iniciarAtualizacoesAutomaticas() {
+            if (intervalMensagens) clearInterval(intervalMensagens);
+            if (intervalConversas) clearInterval(intervalConversas);
+            
+            intervalMensagens = setInterval(carregarNovasMensagens, 3000);
+            intervalConversas = setInterval(atualizarConversas, 15000);
+            
+            carregarNovasMensagens();
+            atualizarConversas();
+        }
+
+        function enviarMensagem() {
+            const texto = document.getElementById('mensagemTexto').value.trim();
+            const destinatarioId = document.getElementById('destinatarioId').value;
+            
+            if (!texto) {
+                mostrarNotificacaoSilenciosa('Digite uma mensagem', 'warning');
+                return false;
+            }
+            
+            if (!destinatarioId) {
+                mostrarNotificacaoSilenciosa('Destinatário não identificado', 'error');
+                return false;
+            }
+            
+            const btn = document.getElementById('btnEnviar');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+            
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            
+            const formData = new FormData();
+            formData.append('destinatarioId', destinatarioId);
+            formData.append('texto', texto);
+            
+            fetch('/Dashboard/EnviarMensagem', {
+                method: 'POST',
+                headers: {
+                    'RequestVerificationToken': token
+                },
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const textarea = document.getElementById('mensagemTexto');
+                    textarea.value = '';
+                    textarea.style.height = 'auto';
+                    
+                    const container = document.getElementById('mensagensContainer');
+                    
+                    const emptyState = container.querySelector('.h-100.d-flex.align-items-center.justify-content-center');
+                    if (emptyState) {
+                        emptyState.remove();
+                    }
+                    
+                    const agora = new Date();
+                    const hora = agora.getHours().toString().padStart(2,'0') + ':' + agora.getMinutes().toString().padStart(2,'0');
+                    
+                    const textoEscapado = texto.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    
+                    const novaMsg = `
+                        <div class="d-flex mb-3 justify-content-end">
+                            <div class="message-bubble message-sent">
+                                <div class="message-text">${textoEscapado}</div>
+                                <div class="message-time">
+                                    ${hora}
+                                    <i class="bi bi-check"></i>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    container.insertAdjacentHTML('beforeend', novaMsg);
+                    
+                    container.scrollTop = container.scrollHeight;
+                    ultimoScrollTop = container.scrollHeight;
+                    
+                    setTimeout(function() {
+                        atualizarConversas();
+                    }, 500);
+                    
+                    atualizarContadorMensagens();
+                    
+                    mostrarNotificacaoSilenciosa('✓ Mensagem enviada', 'success');
+                } else {
+                    mostrarNotificacaoSilenciosa(data.message || 'Erro ao enviar mensagem', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Erro:', error);
+                mostrarNotificacaoSilenciosa('Erro ao enviar mensagem. Tente novamente.', 'error');
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                document.getElementById('mensagemTexto').focus();
+            });
+            
+            return false;
+        }
+
+        function mostrarNotificacaoSilenciosa(mensagem, tipo = 'info') {
+            console.log(`[${tipo}] ${mensagem}`);
+        }
+
+        function atualizarConversas() {
+            fetch('/Dashboard/GetConversas')
+                .then(response => response.text())
+                .then(html => {
+                    const container = document.getElementById('conversasContainer');
+                    if (container) {
+                        const currentId = document.getElementById('destinatarioId')?.value;
+                        const oldHtml = container.innerHTML;
+                        
+                        if (html.trim() !== oldHtml.trim()) {
+                            container.innerHTML = html;
+                            
+                            if (currentId) {
+                                const activeItem = container.querySelector(`.conversation-item[data-id="${currentId}"]`);
+                                if (activeItem) {
+                                    activeItem.classList.add('active');
+                                }
+                            }
+                            
+                            const total = container.querySelectorAll('.conversation-item').length;
+                            document.getElementById('totalConversas').textContent = total;
+                        }
+                    }
+                })
+                .catch(error => console.error('Erro ao atualizar conversas:', error));
+        }
+
+        function carregarNovasMensagens() {
+            const currentId = document.getElementById('destinatarioId')?.value;
+            if (!currentId) return;
+            
+            fetch(`/Dashboard/GetMensagensConversa/${currentId}`)
+                .then(response => response.text())
+                .then(html => {
+                    const container = document.getElementById('mensagensContainer');
+                    if (container && html.trim()) {
+                        const estavaNoFim = container.scrollTop + container.clientHeight >= container.scrollHeight - 50;
+                        const oldHtml = container.innerHTML;
+                        
+                        if (html.trim() !== oldHtml.trim()) {
+                            container.innerHTML = html;
+                            
+                            if (estavaNoFim) {
+                                container.scrollTop = container.scrollHeight;
+                                ultimoScrollTop = container.scrollHeight;
+                            }
+                        }
+                    }
+                })
+                .catch(error => console.error('Erro ao carregar mensagens:', error));
+        }
+
+        function atualizarContadorMensagens() {
+            fetch('/Dashboard/GetUnreadCount')
+                .then(response => response.json())
+                .then(data => {
+                    const count = data.count || 0;
+                    
+                    document.querySelectorAll('.sidebar-badge, .message-badge, #sidebarMessageBadge').forEach(badge => {
+                        if (count > 0) {
+                            badge.textContent = count;
+                            badge.style.display = 'inline-block';
+                        } else {
+                            badge.style.display = 'none';
+                        }
+                    });
+                    
+                    if (count > 0) {
+                        document.title = `(${count}) Mensagens - EDSG`;
+                    } else {
+                        document.title = 'Mensagens - EDSG';
+                    }
+                })
+                .catch(error => console.error('Erro ao atualizar contador:', error));
+        }
+
+        window.addEventListener('beforeunload', function() {
+            if (intervalMensagens) clearInterval(intervalMensagens);
+            if (intervalConversas) clearInterval(intervalConversas);
+            if (intervalContador) clearInterval(intervalContador);
+        });
+    </script>
+}

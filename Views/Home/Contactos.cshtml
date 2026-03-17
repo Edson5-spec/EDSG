@@ -1,0 +1,151 @@
+﻿@model EDSG.Controllers.ContactoViewModel
+@{
+    ViewData["Title"] = "Contactos";
+}
+
+<div class="container">
+    <div class="row justify-content-center mb-5">
+        <div class="col-lg-8 text-center">
+            <h1 class="display-4 fw-bold mb-4">Contacte-nos</h1>
+            <p class="lead mb-5">
+                Tem alguma dúvida, sugestão ou precisa de ajuda?
+                Estamos aqui para ajudar. Entre em contacto connosco.
+            </p>
+
+            <div class="row justify-content-center mb-4">
+                <div class="col-md-5 mb-3">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body text-center p-4">
+                            <i class="bi bi-envelope display-4 text-primary mb-3"></i>
+                            <h5 class="card-title">Email</h5>
+                            <p class="card-text">scholledson@gmail.com</p>
+                            <a href="mailto:scholledson@gmail.com" class="btn btn-outline-primary btn-sm">
+                                Enviar Email
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-5 mb-3">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body text-center p-4">
+                            <i class="bi bi-telephone display-4 text-success mb-3"></i>
+                            <h5 class="card-title">Telefone</h5>
+                            <p class="card-text">+351 962 933 691</p>
+                            <a href="tel:+351962 933 691" class="btn btn-outline-success btn-sm">
+                                Ligar Agora
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm mb-4 mx-auto" style="max-width: 500px;">
+                <div class="card-body">
+                    <h5 class="card-title mb-3"><i class="bi bi-clock"></i> Horário de Atendimento</h5>
+                    <div class="row">
+                        <div class="col-6">
+                            <p class="mb-1"><strong>Segunda - Sexta</strong></p>
+                            <p class="text-muted">9:00 - 18:00</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="mb-1"><strong>Sábado</strong></p>
+                            <p class="text-muted">10:00 - 14:00</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-muted">
+                <i class="bi bi-info-circle"></i> Respondemos geralmente em até 24 horas úteis.
+            </p>
+        </div>
+    </div>
+
+    <!-- FAQ Section -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <h2 class="text-center mb-5">Perguntas Frequentes</h2>
+            <div class="accordion" id="faqAccordion">
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                            Como me registro como profissional?
+                        </button>
+                    </h2>
+                    <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            Basta clicar em "Registar" no menu superior, preencher seus dados e selecionar a opção
+                            "Sou Profissional". Complete seu perfil com informações detalhadas sobre seus serviços,
+                            experiência e portfólio.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                            Quanto custa usar a plataforma?
+                        </button>
+                    </h2>
+                    <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            A plataforma é gratuita para clientes. Profissionais podem usar a versão básica gratuitamente
+                            ou optar pelo plano Premium para recursos adicionais como destaque nos resultados e
+                            estatísticas avançadas.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                            Como são processados os pagamentos?
+                        </button>
+                    </h2>
+                    <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            Os pagamentos são combinados diretamente entre cliente e profissional. A EDSG não
+                            processa pagamentos, mas oferece um sistema seguro de mensagens para negociação e
+                            documentação dos acordos.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+                            O que fazer em caso de problemas com um serviço?
+                        </button>
+                    </h2>
+                    <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body">
+                            Primeiro tente resolver diretamente com o profissional. Se não conseguir, utilize nosso
+                            sistema de denúncias. Nossa equipa de suporte analisará cada caso e tomará as medidas
+                            apropriadas para garantir a qualidade dos serviços.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // FAQ accordion icon toggle
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.accordion-button').forEach(button => {
+                button.addEventListener('click', function() {
+                    const icon = this.querySelector('.bi');
+                    if (icon) {
+                        if (this.classList.contains('collapsed')) {
+                            icon.className = 'bi bi-chevron-down me-2';
+                        } else {
+                            icon.className = 'bi bi-chevron-up me-2';
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+}

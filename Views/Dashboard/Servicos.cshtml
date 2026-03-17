@@ -1,0 +1,435 @@
+﻿@model List<EDSG.Models.Servico>
+@{
+    ViewData["Title"] = "Meus Serviços";
+    var modo = ViewBag.Modo as string ?? "Cliente";
+    var isProfissional = modo == "Profissional";
+    
+    var tituloPagina = isProfissional ? "Solicitações Recebidas" : "Meus Serviços";
+    var iconePagina = isProfissional ? "bi-inbox" : "bi-briefcase";
+}
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">@tituloPagina</li>
+                </ol>
+            </nav>
+            
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">
+                        <i class="bi @iconePagina text-primary me-2"></i> @tituloPagina
+                    </h1>
+                    <p class="text-muted mb-0">
+                        @(isProfissional ? "Acompanhe as solicitações recebidas em tempo real" : "Acompanhe seus serviços em tempo real")
+                    </p>
+                </div>
+                
+                @if (!isProfissional)
+                {
+                    <a asp-controller="Home" asp-action="Procurar" class="btn btn-primary">
+                        <i class="bi bi-plus-circle me-2"></i> Novo Serviço
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Filtrar por Estado:</label>
+                            <select class="form-select" id="estadoFilter">
+                                <option value="">Todos os Estados</option>
+                                <option value="Pendente">Pendente</option>
+                                <option value="Aceite">Aceite</option>
+                                <option value="EmProgresso">Em Progresso</option>
+                                <option value="AguardandoConfirmacao">Aguardando Confirmação</option>
+                                <option value="Concluido">Concluído</option>
+                                <option value="Cancelado">Cancelado</option>
+                                <option value="Recusado">Recusado</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Ordenar por:</label>
+                            <select class="form-select" id="ordenarPor">
+                                <option value="dataDesc">Data (Mais Recente)</option>
+                                <option value="dataAsc">Data (Mais Antigo)</option>
+                                <option value="precoDesc">Preço (Maior)</option>
+                                <option value="precoAsc">Preço (Menor)</option>
+                                <option value="titulo">Título (A-Z)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <div class="d-grid w-100">
+                                <button class="btn btn-primary" id="btnFiltrar">
+                                    <i class="bi bi-funnel me-2"></i> Aplicar Filtros
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Services List -->
+    <div class="row">
+        <div class="col">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0">
+                        <i class="bi @iconePagina text-primary me-2"></i> Lista de Serviços
+                        <span class="badge bg-primary ms-2" id="totalServicos">@(Model?.Count ?? 0)</span>
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show m-3" role="alert">
+                            <i class="bi bi-check-circle me-2"></i> @TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+                    @if (TempData["InfoMessage"] != null)
+                    {
+                        <div class="alert alert-info alert-dismissible fade show m-3" role="alert">
+                            <i class="bi bi-info-circle me-2"></i> @TempData["InfoMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" id="servicosTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Título</th>
+                                    <th>@(isProfissional ? "Cliente" : "Profissional")</th>
+                                    <th>Estado</th>
+                                    <th>Data</th>
+                                    <th>Preço</th>
+                                    <th class="text-end">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="servicosContainer">
+                                @if (Model != null && Model.Any())
+                                {
+                                    @foreach (var servico in Model.OrderByDescending(s => s.DataSolicitacao))
+                                    {
+                                        <tr class="servico-item" 
+                                            data-id="@servico.Id"
+                                            data-estado="@servico.Estado.ToString()" 
+                                            data-data="@servico.DataSolicitacao.ToString("yyyy-MM-dd")"
+                                            data-preco="@servico.PrecoAcordado"
+                                            data-titulo="@servico.Titulo.ToLower()">
+                                            <td>
+                                                <div class="fw-semibold">@servico.Titulo</div>
+                                                @if (!string.IsNullOrEmpty(servico.Categoria))
+                                                {
+                                                    <small class="text-muted">@servico.Categoria</small>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (isProfissional)
+                                                {
+                                                    if (servico.Cliente != null)
+                                                    {
+                                                        <div>
+                                                            <div class="fw-semibold">@servico.Cliente.Nome</div>
+                                                            <small class="text-muted">@servico.Cliente.Email</small>
+                                                        </div>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-muted">N/A</span>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    if (servico.Profissional != null)
+                                                    {
+                                                        <div>
+                                                            <div class="fw-semibold">@servico.Profissional.Nome</div>
+                                                            <small class="text-muted">@servico.Profissional.Categoria</small>
+                                                        </div>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-muted">N/A</span>
+                                                    }
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="badge @GetEstadoBadgeClass(servico.Estado) p-2 estado-badge">
+                                                    @GetEstadoDisplay(servico.Estado)
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div>Solicitado: @servico.DataSolicitacao.ToString("dd/MM/yyyy")</div>
+                                                @if (servico.DataConclusaoFinal.HasValue)
+                                                {
+                                                    <small class="text-muted">Concluído: @servico.DataConclusaoFinal.Value.ToString("dd/MM/yyyy")</small>
+                                                }
+                                            </td>
+                                            <td>
+                                                <strong class="text-primary preco-valor">€@servico.PrecoAcordado.ToString("F2")</strong>
+                                            </td>
+                                            <td class="text-end">
+                                                <div class="btn-group btn-group-sm" role="group">
+                                                    <a asp-controller="Dashboard" asp-action="DetalhesServico" asp-route-id="@servico.Id" 
+                                                       class="btn btn-outline-primary" title="Ver detalhes">
+                                                        <i class="bi bi-eye"></i>
+                                                    </a>
+                                                    
+                                                    @if (servico.Estado == EstadoServico.Pendente && !isProfissional)
+                                                    {
+                                                        <a asp-controller="Dashboard" asp-action="EditarServico" asp-route-id="@servico.Id" 
+                                                           class="btn btn-outline-warning" title="Editar">
+                                                            <i class="bi bi-pencil"></i>
+                                                        </a>
+                                                    }
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr class="empty-state-row">
+                                        <td colspan="6" class="text-center py-5">
+                                            <i class="bi @iconePagina display-4 text-muted mb-3"></i>
+                                            <h5 class="text-muted mb-3">Nenhum serviço encontrado</h5>
+                                            <p class="text-muted mb-4">
+                                                @(isProfissional ? 
+                                                    "Ainda não recebeu nenhuma solicitação de serviço." : 
+                                                    "Ainda não solicitou nenhum serviço.")
+                                            </p>
+                                            @if (!isProfissional)
+                                            {
+                                                <a asp-controller="Home" asp-action="Procurar" class="btn btn-primary px-4">
+                                                    <i class="bi bi-search me-2"></i> Procurar Profissionais
+                                                </a>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Resumo -->
+                    @if (Model != null && Model.Any())
+                    {
+                        <div class="mt-3 pt-3 border-top p-3" id="resumoContainer">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <small class="text-muted">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        Total de <span id="totalServicosCount">@Model.Count</span> serviço(s) encontrado(s)
+                                    </small>
+                                </div>
+                                <div class="col-md-6 text-md-end">
+                                    <small class="text-muted">
+                                        <i class="bi bi-currency-euro me-1"></i>
+                                        Valor total: <strong class="text-success" id="valorTotal">€@Model.Sum(s => s.PrecoAcordado).ToString("F2")</strong>
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    string GetEstadoBadgeClass(EstadoServico estado)
+    {
+        return estado switch
+        {
+            EstadoServico.Pendente => "bg-warning",
+            EstadoServico.Aceite => "bg-primary",
+            EstadoServico.EmProgresso => "bg-info",
+            EstadoServico.AguardandoConfirmacao => "bg-warning",
+            EstadoServico.Concluido => "bg-success",
+            EstadoServico.Recusado => "bg-secondary",
+            EstadoServico.Cancelado => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    string GetEstadoDisplay(EstadoServico estado)
+    {
+        return estado switch
+        {
+            EstadoServico.Pendente => "Pendente",
+            EstadoServico.Aceite => "Aceite",
+            EstadoServico.EmProgresso => "Em Progresso",
+            EstadoServico.AguardandoConfirmacao => "Aguardando Confirmação",
+            EstadoServico.Concluido => "Concluído",
+            EstadoServico.Recusado => "Recusado",
+            EstadoServico.Cancelado => "Cancelado",
+            _ => estado.ToString()
+        };
+    }
+}
+
+<style>
+    .servico-item {
+        transition: all 0.2s ease;
+        border-left: 3px solid transparent;
+    }
+    
+    .servico-item:hover {
+        background-color: #e6f2ff !important;
+        border-left: 3px solid #0d6efd !important;
+        transform: translateX(4px);
+    }
+    
+    .servico-item:hover * {
+        color: #000000 !important;
+    }
+    
+    .servico-item:hover .badge.bg-warning {
+        background-color: #ffc107 !important;
+        color: #212529 !important;
+    }
+    
+    .servico-item:hover .badge.bg-primary,
+    .servico-item:hover .badge.bg-info,
+    .servico-item:hover .badge.bg-success,
+    .servico-item:hover .badge.bg-secondary,
+    .servico-item:hover .badge.bg-danger {
+        background-color: #0d6efd !important;
+        color: white !important;
+    }
+    
+    .servico-item:hover .text-muted {
+        color: #333333 !important;
+    }
+    
+    .servico-item:hover .preco-valor,
+    .servico-item:hover .text-primary {
+        color: #0d6efd !important;
+    }
+    
+    .badge {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.35rem 0.65rem;
+        color: white !important;
+    }
+    
+    .badge.bg-warning {
+        background-color: #ffc107 !important;
+        color: #212529 !important;
+    }
+    
+    .table-responsive::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+    
+    .table-responsive::-webkit-scrollbar-track {
+        background: #f1f1f1;
+    }
+    
+    .table-responsive::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 3px;
+    }
+    
+    .table-responsive::-webkit-scrollbar-thumb:hover {
+        background: #555;
+    }
+    
+    .btn-primary,
+    .btn-primary:hover,
+    .btn-primary:focus,
+    .btn-primary:active,
+    #btnFiltrar.btn-primary {
+        color: #ffffff !important;
+        background-color: #0d6efd !important;
+        border-color: #0d6efd !important;
+    }
+    
+    .btn-primary i,
+    .btn-primary:hover i,
+    .btn-primary:focus i,
+    .btn-primary:active i,
+    #btnFiltrar.btn-primary i {
+        color: #ffffff !important;
+    }
+    
+    .btn-outline-primary {
+        color: #0d6efd !important;
+        border-color: #0d6efd !important;
+    }
+    
+    .btn-outline-primary i {
+        color: #0d6efd !important;
+    }
+    
+    .btn-outline-primary:hover,
+    .btn-outline-primary:hover i {
+        color: #ffffff !important;
+        background-color: #0d6efd !important;
+        border-color: #0d6efd !important;
+    }
+    
+    .btn-outline-warning {
+        color: #ffc107 !important;
+        border-color: #ffc107 !important;
+    }
+    
+    .btn-outline-warning i {
+        color: #ffc107 !important;
+    }
+    
+    .btn-outline-warning:hover,
+    .btn-outline-warning:hover i {
+        color: #ffffff !important;
+        background-color: #ffc107 !important;
+        border-color: #ffc107 !important;
+    }
+</style>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="~/js/realtime-silencioso.js" asp-append-version="true"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const estadoFilter = document.getElementById('estadoFilter');
+            const ordenarPor = document.getElementById('ordenarPor');
+            const btnFiltrar = document.getElementById('btnFiltrar');
+            
+            function aplicarFiltros() {
+                const estado = estadoFilter.value;
+                const ordem = ordenarPor.value;
+                window.location.href = `@Url.Action("Servicos")?estado=${encodeURIComponent(estado)}&ordenar=${encodeURIComponent(ordem)}`;
+            }
+
+            btnFiltrar.addEventListener('click', function(e) {
+                e.preventDefault();
+                aplicarFiltros();
+            });
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const estadoParam = urlParams.get('estado');
+            const ordenarParam = urlParams.get('ordenar');
+            
+            if (estadoParam) estadoFilter.value = estadoParam;
+            if (ordenarParam) ordenarPor.value = ordenarParam;
+        });
+    </script>
+}

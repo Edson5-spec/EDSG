@@ -1,0 +1,496 @@
+﻿@model EDSG.Models.ApplicationUser
+@{
+    ViewData["Title"] = $"Perfil - {Model.Nome}";
+    var isAdmin = ViewBag.IsAdmin as bool? ?? false;
+    var totalServicesAsClient = ViewBag.TotalServicesAsClient as int? ?? 0;
+    var totalServicesAsProfessional = ViewBag.TotalServicesAsProfessional as int? ?? 0;
+    var totalProfessionalServices = ViewBag.TotalProfessionalServices as int? ?? 0;
+    var totalRatingsReceived = ViewBag.TotalRatingsReceived as int? ?? 0;
+    var averageRating = ViewBag.AverageRating as string ?? "N/A";
+}
+
+<div class="container-fluid">
+    <!-- Cabeçalho -->
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a asp-action="Users">Utilizadores</a></li>
+                    <li class="breadcrumb-item active">@Model.Nome</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Users" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Voltar
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Coluna Esquerda - Info do Utilizador -->
+        <div class="col-lg-4 col-xl-3">
+            <!-- Cartão de Perfil -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body text-center">
+                    <div class="avatar mb-3">
+                        @if (!string.IsNullOrEmpty(Model.FotoPerfil))
+                        {
+                            <img src="@Model.FotoPerfil" alt="@Model.Nome"
+                                 class="rounded-circle border" style="width: 120px; height: 120px; object-fit: cover;">
+                        }
+                        else
+                        {
+                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center mx-auto"
+                                 style="width: 120px; height: 120px; font-size: 3rem;">
+                                <span class="fw-bold">@Model.Nome.Substring(0, 1).ToUpper()</span>
+                            </div>
+                        }
+                    </div>
+
+                    <h4 class="mb-1">@Model.Nome</h4>
+                    <p class="text-muted mb-3">@Model.Email</p>
+
+                    <div class="mb-4">
+                        @if (isAdmin)
+                        {
+                            <span class="badge bg-danger mb-2 py-2 px-3">
+                                <i class="bi bi-shield-check me-1"></i> Administrador
+                            </span>
+                            <br>
+                        }
+                        @if (Model.PremiumAtivo)
+                        {
+                            <span class="badge bg-warning text-dark mb-2 py-2 px-3">
+                                <i class="bi bi-star-fill me-1"></i> Premium
+                            </span>
+                            <br>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.Categoria))
+                        {
+                            <span class="badge bg-success mb-2 py-2 px-3">
+                                <i class="bi bi-briefcase me-1"></i> Profissional - @Model.Categoria
+                            </span>
+                            <br>
+                        }
+                        @if (Model.IsActive)
+                        {
+                            <span class="badge bg-success py-2 px-3">
+                                <i class="bi bi-check-circle me-1"></i> Ativo
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger py-2 px-3">
+                                <i class="bi bi-x-circle me-1"></i> Inativo
+                            </span>
+                        }
+                    </div>
+
+                    <div class="row text-center mb-4">
+                        <div class="col-6">
+                            <div class="h5 mb-0 fw-bold text-primary">@totalServicesAsClient</div>
+                            <small class="text-muted">Como Cliente</small>
+                        </div>
+                        <div class="col-6">
+                            <div class="h5 mb-0 fw-bold text-success">@totalServicesAsProfessional</div>
+                            <small class="text-muted">Como Profissional</small>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 mb-3">
+                        @if (Model.IsActive)
+                        {
+                            <form asp-action="ToggleUserStatus" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <button type="submit" class="btn btn-outline-warning w-100"
+                                        onclick="return confirm('Tem certeza que deseja DESATIVAR esta conta?')">
+                                    <i class="bi bi-person-x me-1"></i> Desativar Conta
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form asp-action="ToggleUserStatus" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <button type="submit" class="btn btn-outline-success w-100"
+                                        onclick="return confirm('Tem certeza que deseja ATIVAR esta conta?')">
+                                    <i class="bi bi-person-check me-1"></i> Ativar Conta
+                                </button>
+                            </form>
+                        }
+
+                        @if (isAdmin)
+                        {
+                            <form asp-action="ToggleAdminRole" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <button type="submit" class="btn btn-outline-danger w-100"
+                                        onclick="return confirm('Tem certeza que deseja REMOVER privilégios de administrador?')">
+                                    <i class="bi bi-shield-x me-1"></i> Remover Admin
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form asp-action="ToggleAdminRole" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <button type="submit" class="btn btn-outline-danger w-100"
+                                        onclick="return confirm('Tem certeza que deseja CONCEDER privilégios de administrador?')">
+                                    <i class="bi bi-shield-plus me-1"></i> Tornar Admin
+                                </button>
+                            </form>
+                        }
+                    </div>
+
+                    <button class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#messageModal">
+                        <i class="bi bi-envelope me-1"></i> Enviar Mensagem
+                    </button>
+                </div>
+                <div class="card-footer bg-light">
+                    <small class="text-muted">
+                        <i class="bi bi-info-circle me-1"></i>
+                        ID: @Model.Id
+                    </small>
+                </div>
+            </div>
+
+            <!-- Informações de Contacto -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Informações de Contacto</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <i class="bi bi-envelope text-muted me-2"></i>
+                            <strong>Email:</strong> @Model.Email
+                        </li>
+                        @if (!string.IsNullOrEmpty(Model.PhoneNumber))
+                        {
+                            <li class="mb-2">
+                                <i class="bi bi-telephone text-muted me-2"></i>
+                                <strong>Telefone:</strong> @Model.PhoneNumber
+                            </li>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.Localizacao))
+                        {
+                            <li class="mb-2">
+                                <i class="bi bi-geo-alt text-muted me-2"></i>
+                                <strong>Localização:</strong> @Model.Localizacao
+                            </li>
+                        }
+                        <li>
+                            <i class="bi bi-calendar text-muted me-2"></i>
+                            <strong>Registo:</strong> @Model.DataRegistro.ToString("dd/MM/yyyy")
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Coluna Direita - Atividade do Utilizador -->
+        <div class="col-lg-8 col-xl-9">
+            <!-- Estatísticas -->
+            <div class="row g-4 mb-4">
+                <div class="col-xl-3 col-md-6">
+                    <div class="card border-start border-primary border-4 shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center">
+                                <div class="flex-grow-1">
+                                    <div class="text-xs fw-bold text-primary text-uppercase mb-1">
+                                        Serviços Criados
+                                    </div>
+                                    <div class="h4 mb-0 fw-bold">@totalProfessionalServices</div>
+                                </div>
+                                <i class="bi bi-briefcase-fill text-primary fs-1 opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="card border-start border-warning border-4 shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center">
+                                <div class="flex-grow-1">
+                                    <div class="text-xs fw-bold text-warning text-uppercase mb-1">
+                                        Avaliação Média
+                                    </div>
+                                    <div class="h4 mb-0 fw-bold">@averageRating</div>
+                                </div>
+                                <i class="bi bi-star-fill text-warning fs-1 opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="card border-start border-success border-4 shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center">
+                                <div class="flex-grow-1">
+                                    <div class="text-xs fw-bold text-success text-uppercase mb-1">
+                                        Total Avaliações
+                                    </div>
+                                    <div class="h4 mb-0 fw-bold">@totalRatingsReceived</div>
+                                </div>
+                                <i class="bi bi-chat-square-text-fill text-success fs-1 opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="card border-start border-info border-4 shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center">
+                                <div class="flex-grow-1">
+                                    <div class="text-xs fw-bold text-info text-uppercase mb-1">
+                                        Tempo na Plataforma
+                                    </div>
+                                    <div class="h4 mb-0 fw-bold">
+                                        @((int)(DateTime.UtcNow - Model.DataRegistro).TotalDays) dias
+                                    </div>
+                                </div>
+                                <i class="bi bi-clock-history text-info fs-1 opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs de Conteúdo -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <ul class="nav nav-tabs card-header-tabs" id="userTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="services-tab" data-bs-toggle="tab"
+                                    data-bs-target="#services" type="button" role="tab">
+                                <i class="bi bi-briefcase me-2"></i>Serviços Profissionais
+                                <span class="badge bg-secondary ms-1">@totalProfessionalServices</span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="ratings-tab" data-bs-toggle="tab"
+                                    data-bs-target="#ratings" type="button" role="tab">
+                                <i class="bi bi-star me-2"></i>Avaliações Recebidas
+                                <span class="badge bg-secondary ms-1">@totalRatingsReceived</span>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="activity-tab" data-bs-toggle="tab"
+                                    data-bs-target="#activity" type="button" role="tab">
+                                <i class="bi bi-activity me-2"></i>Atividade Recente
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                <div class="card-body">
+                    <div class="tab-content" id="userTabsContent">
+                        <!-- Serviços Profissionais -->
+                        <div class="tab-pane fade show active" id="services" role="tabpanel">
+                            @if (Model.ServicosProfissionais != null && Model.ServicosProfissionais.Any())
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Nome</th>
+                                                <th>Categoria</th>
+                                                <th>Preço</th>
+                                                <th>Estado</th>
+                                                <th>Data Criação</th>
+                                                <th class="text-end">Ações</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var service in Model.ServicosProfissionais.OrderByDescending(s => s.DataCriacao))
+                                            {
+                                                <tr>
+                                                    <td>@service.Nome</td>
+                                                    <td>@service.Categoria</td>
+                                                    <td class="fw-bold text-success">€@service.Preco.ToString("F2")</td>
+                                                    <td>
+                                                        <span class="badge @(service.IsAtivo ? "bg-success" : "bg-secondary")">
+                                                            @(service.IsAtivo ? "Ativo" : "Inativo")
+                                                        </span>
+                                                    </td>
+                                                    <td>@service.DataCriacao.ToString("dd/MM/yyyy")</td>
+                                                    <td class="text-end">
+                                                        <a asp-action="ServicosProfissionais" asp-route-search="@Model.Email"
+                                                           class="btn btn-sm btn-outline-primary">
+                                                            <i class="bi bi-eye"></i>
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-center py-5">
+                                    <i class="bi bi-briefcase display-4 text-muted"></i>
+                                    <p class="mt-3">Nenhum serviço profissional criado.</p>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Avaliações Recebidas -->
+                        <div class="tab-pane fade" id="ratings" role="tabpanel">
+                            @if (Model.AvaliacoesRecebidas != null && Model.AvaliacoesRecebidas.Any())
+                            {
+                                @foreach (var rating in Model.AvaliacoesRecebidas.OrderByDescending(r => r.DataAvaliacao))
+                                {
+                                    <div class="card mb-3 border">
+                                        <div class="card-body">
+                                            <div class="d-flex align-items-start gap-3">
+                                                <div class="text-center">
+                                                    <div class="h3 fw-bold text-warning">@rating.Nota</div>
+                                                    <div class="small">/5</div>
+                                                </div>
+                                                <div class="flex-grow-1">
+                                                    <div class="mb-2">
+                                                        @for (int i = 1; i <= 5; i++)
+                                                        {
+                                                            if (i <= rating.Nota)
+                                                            {
+                                                                <i class="bi bi-star-fill text-warning"></i>
+                                                            }
+                                                            else
+                                                            {
+                                                                <i class="bi bi-star text-warning"></i>
+                                                            }
+                                                        }
+                                                        <span class="ms-2 small text-muted">
+                                                            por @(rating.Avaliador?.Nome ?? "Utilizador")
+                                                        </span>
+                                                    </div>
+                                                    <p class="mb-2">@rating.Comentario</p>
+                                                    <small class="text-muted">@rating.DataAvaliacao.ToString("dd/MM/yyyy HH:mm")</small>
+
+                                                    @if (!string.IsNullOrEmpty(rating.Resposta))
+                                                    {
+                                                        <div class="mt-3 ps-4 border-start border-3">
+                                                            <strong>Resposta:</strong>
+                                                            <p class="mb-1">@rating.Resposta</p>
+                                                            <small class="text-muted">@(rating.DataResposta?.ToString("dd/MM/yyyy HH:mm"))</small>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <div class="text-center py-5">
+                                    <i class="bi bi-star display-4 text-muted"></i>
+                                    <p class="mt-3">Nenhuma avaliação recebida.</p>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Atividade Recente -->
+                        <div class="tab-pane fade" id="activity" role="tabpanel">
+                            <div class="list-group list-group-flush">
+                                @if (Model.ServicosComoCliente != null && Model.ServicosComoCliente.Any())
+                                {
+                                    <h6 class="mt-3 mb-2">Últimos serviços como cliente</h6>
+                                    @foreach (var service in Model.ServicosComoCliente.OrderByDescending(s => s.DataSolicitacao).Take(5))
+                                    {
+                                        <div class="list-group-item">
+                                            <div class="d-flex w-100 justify-content-between">
+                                                <h6 class="mb-1">@service.Titulo</h6>
+                                                <small class="text-muted">@service.DataSolicitacao.ToString("dd/MM/yyyy")</small>
+                                            </div>
+                                            <p class="mb-1 small">Profissional: @service.Profissional?.Nome</p>
+                                            <span class="badge bg-secondary">@service.Estado</span>
+                                        </div>
+                                    }
+                                }
+
+                                @if (Model.ServicosComoProfissional != null && Model.ServicosComoProfissional.Any())
+                                {
+                                    <h6 class="mt-4 mb-2">Últimos serviços como profissional</h6>
+                                    @foreach (var service in Model.ServicosComoProfissional.OrderByDescending(s => s.DataSolicitacao).Take(5))
+                                    {
+                                        <div class="list-group-item">
+                                            <div class="d-flex w-100 justify-content-between">
+                                                <h6 class="mb-1">@service.Titulo</h6>
+                                                <small class="text-muted">@service.DataSolicitacao.ToString("dd/MM/yyyy")</small>
+                                            </div>
+                                            <p class="mb-1 small">Cliente: @service.Cliente?.Nome</p>
+                                            <span class="badge bg-secondary">@service.Estado</span>
+                                        </div>
+                                    }
+                                }
+
+                                @if ((Model.ServicosComoCliente == null || !Model.ServicosComoCliente.Any()) &&
+                                (Model.ServicosComoProfissional == null || !Model.ServicosComoProfissional.Any()))
+                                {
+                                    <div class="text-center py-5">
+                                        <i class="bi bi-activity display-4 text-muted"></i>
+                                        <p class="mt-3">Nenhuma atividade recente.</p>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Mensagem -->
+<div class="modal fade" id="messageModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-envelope me-2"></i>Enviar Mensagem para @Model.Nome
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="SendMessageToUser" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Assunto</label>
+                        <input type="text" class="form-control" name="subject"
+                               value="Mensagem da Administração">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mensagem *</label>
+                        <textarea class="form-control" name="message" rows="6" required
+                                  placeholder="Escreva a sua mensagem para o utilizador..."></textarea>
+                        <div class="form-text">
+                            Esta mensagem será enviada como uma mensagem administrativa.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send me-1"></i> Enviar Mensagem
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            $('[data-bs-toggle="tooltip"]').tooltip();
+        });
+    </script>
+}

@@ -1,0 +1,223 @@
+﻿@model List<EDSG.Models.ServicoProfissional>
+@{
+    ViewData["Title"] = "Serviços Profissionais";
+}
+
+@functions {
+    string Truncate(string text, int length)
+    {
+        if (string.IsNullOrEmpty(text)) return text;
+        return text.Length <= length ? text : text.Substring(0, length) + "...";
+    }
+}
+
+<div class="container-fluid">
+    <!-- Cabeçalho -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-2">
+                <i class="bi bi-briefcase-fill text-info me-2"></i>Serviços Profissionais
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Serviços Profissionais</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light py-3">
+            <h5 class="mb-0"><i class="bi bi-funnel me-2"></i>Filtros</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-lg-4 col-md-6">
+                    <label class="form-label">Pesquisar</label>
+                    <input type="text" class="form-control" name="search"
+                           placeholder="Nome, descrição ou profissional" value="@ViewBag.Search">
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label">Categoria</label>
+                    <select class="form-select" name="categoria">
+                        <option value="">Todas</option>
+                        @foreach (var category in Model.Select(sp => sp.Categoria).Where(c => c != null).Distinct().OrderBy(c => c))
+                        {
+                            <option value="@category" selected="@(ViewBag.Categoria == category)">@category</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label">Estado</label>
+                    <select class="form-select" name="ativo">
+                        <option value="">Todos</option>
+                        <option value="true" selected="@(ViewBag.Ativo == true)">Ativos</option>
+                        <option value="false" selected="@(ViewBag.Ativo == false)">Inativos</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-6 d-flex align-items-end">
+                    <div class="d-grid gap-2 w-100">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search me-1"></i> Filtrar
+                        </button>
+                        <a asp-action="ServicosProfissionais" class="btn btn-outline-secondary">Limpar</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Estatísticas -->
+    @{
+        var activeCount = Model.Count(sp => sp.IsAtivo);
+        var totalValue = Model.Where(sp => sp.IsAtivo).Sum(sp => sp.Preco);
+    }
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Total Serviços</h6>
+                    <h3 class="mb-0 fw-bold">@Model.Count</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Serviços Ativos</h6>
+                    <div class="d-flex align-items-center">
+                        <h3 class="mb-0 fw-bold text-success">@activeCount</h3>
+                        <span class="ms-2 badge bg-success">
+                            @(Model.Count > 0 ? ((double)activeCount / Model.Count * 100).ToString("F1") : "0")%
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Valor Total (Ativos)</h6>
+                    <h3 class="mb-0 fw-bold text-primary">€ @totalValue.ToString("F2")</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabela de Serviços -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-grid-3x3-gap-fill me-2"></i>Catálogo de Serviços</h5>
+            <span class="badge bg-secondary">@Model.Count registos</span>
+        </div>
+        <div class="card-body p-0">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show m-3" role="alert">
+                    <i class="bi bi-check-circle me-2"></i> @TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Serviço</th>
+                            <th>Profissional</th>
+                            <th>Categoria</th>
+                            <th>Preço</th>
+                            <th>Estado</th>
+                            <th>Data Criação</th>
+                            <th class="text-end">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="8" class="text-center py-5">
+                                    <div class="text-muted">
+                                        <i class="bi bi-briefcase display-4"></i>
+                                        <p class="mt-3">Nenhum serviço profissional encontrado</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var service in Model.OrderByDescending(sp => sp.DataCriacao))
+                            {
+                                <tr>
+                                    <td><span class="badge bg-secondary">#@service.Id</span></td>
+                                    <td>
+                                        <strong>@service.Nome</strong>
+                                        <br>
+                                        <small class="text-muted">@Truncate(service.Descricao, 50)</small>
+                                    </td>
+                                    <td>@service.Profissional?.Nome</td>
+                                    <td>@service.Categoria</td>
+                                    <td class="fw-bold text-success">€@service.Preco.ToString("F2")</td>
+                                    <td>
+                                        <span class="badge @(service.IsAtivo ? "bg-success" : "bg-secondary")">
+                                            @(service.IsAtivo ? "Ativo" : "Inativo")
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <small>@service.DataCriacao.ToString("dd/MM/yyyy")</small>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex justify-content-end gap-2">
+                                            <a asp-action="PortfolioItems" asp-route-servicoProfissionalId="@service.Id"
+                                               class="btn btn-sm btn-outline-info" data-bs-toggle="tooltip" title="Ver Portfólio">
+                                                <i class="bi bi-images"></i>
+                                            </a>
+                                            <form asp-action="ToggleServicoProfissionalStatus" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@service.Id" />
+                                                <button type="submit"
+                                                        class="btn btn-sm @(service.IsAtivo ? "btn-outline-warning" : "btn-outline-success")"
+                                                        data-bs-toggle="tooltip"
+                                                        title="@(service.IsAtivo ? "Desativar" : "Ativar")"
+                                                        onclick="return confirm('Tem certeza que deseja @(service.IsAtivo ? "desativar" : "ativar") este serviço?')">
+                                                    <i class="bi bi-power"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer bg-light py-3">
+            <div class="row">
+                <div class="col-md-6">
+                    <small class="text-muted">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Mostrando @Model.Count serviços. @activeCount ativos.
+                    </small>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <small class="text-muted">
+                        Última atualização: @DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            $('[data-bs-toggle="tooltip"]').tooltip();
+        });
+    </script>
+}

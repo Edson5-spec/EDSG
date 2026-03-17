@@ -1,0 +1,522 @@
+﻿@model EDSG.Models.MensagensViewModel
+@{
+    ViewData["Title"] = Model.MostrarApenasFavoritos ? "Nova Conversa - Favoritos" : "Nova Conversa";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2>
+                <i class="bi @(Model.MostrarApenasFavoritos ? "bi-star-fill text-warning" : "bi-plus-circle") me-2"></i> 
+                @(Model.MostrarApenasFavoritos ? "Conversar com Favoritos" : "Nova Conversa")
+            </h2>
+            <p class="text-muted">
+                @(Model.MostrarApenasFavoritos ? "Selecione um dos seus favoritos para iniciar uma conversa" : "Selecione um usuário para iniciar uma conversa")
+            </p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white border-bottom">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Selecionar destinatário</h5>
+                        <div class="btn-group">
+                            <a asp-action="NovaConversa" 
+                               asp-route-favoritos="false" 
+                               class="btn @(!Model.MostrarApenasFavoritos ? "btn-primary" : "btn-outline-primary") btn-sm">
+                                <i class="bi bi-people me-1"></i>Todos
+                            </a>
+                            <a asp-action="NovaConversa" 
+                               asp-route-favoritos="true" 
+                               class="btn @(Model.MostrarApenasFavoritos ? "btn-primary" : "btn-outline-primary") btn-sm">
+                                <i class="bi bi-star-fill me-1"></i>Favoritos
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-body p-0">
+                    @if (Model.MostrarApenasFavoritos)
+                    {
+                        if (Model.UsuariosFavoritos != null && Model.UsuariosFavoritos.Any())
+                        {
+                            <div class="list-group list-group-flush">
+                                @foreach (var usuario in Model.UsuariosFavoritos)
+                                {
+                                    <a href="@Url.Action("Mensagens", "Dashboard", new { id = usuario.Id })"
+                                       class="list-group-item list-group-item-action usuario-item favorito">
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-container me-3">
+                                                @if (!string.IsNullOrEmpty(usuario.FotoPerfil))
+                                                {
+                                                    <img src="@usuario.FotoPerfil"
+                                                         class="avatar-img"
+                                                         style="width: 50px; height: 50px;"
+                                                         alt="@usuario.Nome">
+                                                }
+                                                else
+                                                {
+                                                    <div class="avatar-placeholder" style="width: 50px; height: 50px; font-size: 1.4rem;">
+                                                        @usuario.Nome.Substring(0, 1).ToUpper()
+                                                    </div>
+                                                }
+                                                <span class="favorite-indicator-big">
+                                                    <i class="bi bi-star-fill text-warning"></i>
+                                                </span>
+                                            </div>
+                                            <div class="flex-grow-1">
+                                                <h6 class="mb-0 fw-bold">@usuario.Nome</h6>
+                                                @if (!string.IsNullOrEmpty(usuario.Categoria))
+                                                {
+                                                    <small class="text-muted">
+                                                        <i class="bi bi-briefcase me-1"></i>@usuario.Categoria
+                                                    </small>
+                                                }
+                                            </div>
+                                            <div class="ms-auto">
+                                                <i class="bi bi-chevron-right text-muted"></i>
+                                            </div>
+                                        </div>
+                                    </a>
+                                }
+                            </div>
+                            
+                            @if (Model.OutrosUsuarios != null && Model.OutrosUsuarios.Any())
+                            {
+                                <div class="p-3 bg-light border-top">
+                                    <h6 class="text-muted mb-3">
+                                        <i class="bi bi-people me-2"></i>Outros usuários
+                                    </h6>
+                                    <div class="list-group list-group-flush">
+                                        @foreach (var usuario in Model.OutrosUsuarios)
+                                        {
+                                            <a href="@Url.Action("Mensagens", "Dashboard", new { id = usuario.Id })"
+                                               class="list-group-item list-group-item-action usuario-item">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="avatar-container me-3">
+                                                        @if (!string.IsNullOrEmpty(usuario.FotoPerfil))
+                                                        {
+                                                            <img src="@usuario.FotoPerfil"
+                                                                 class="avatar-img"
+                                                                 style="width: 50px; height: 50px;"
+                                                                 alt="@usuario.Nome">
+                                                        }
+                                                        else
+                                                        {
+                                                            <div class="avatar-placeholder" style="width: 50px; height: 50px; font-size: 1.4rem;">
+                                                                @usuario.Nome.Substring(0, 1).ToUpper()
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <h6 class="mb-0 fw-bold">@usuario.Nome</h6>
+                                                        @if (!string.IsNullOrEmpty(usuario.Categoria))
+                                                        {
+                                                            <small class="text-muted">
+                                                                <i class="bi bi-briefcase me-1"></i>@usuario.Categoria
+                                                            </small>
+                                                        }
+                                                    </div>
+                                                    <div class="ms-auto">
+                                                        <i class="bi bi-chevron-right text-muted"></i>
+                                                    </div>
+                                                </div>
+                                            </a>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="text-center py-5">
+                                <div class="mb-3">
+                                    <i class="bi bi-star display-1 text-muted"></i>
+                                </div>
+                                <h5>Nenhum favorito encontrado</h5>
+                                <p class="text-muted">Você ainda não tem usuários favoritos</p>
+                                <a asp-action="NovaConversa" asp-route-favoritos="false" class="btn btn-primary">
+                                    <i class="bi bi-people me-2"></i> Ver todos os usuários
+                                </a>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        if (Model.OutrosUsuarios != null && Model.OutrosUsuarios.Any())
+                        {
+                            <div class="list-group list-group-flush">
+                                @foreach (var usuario in Model.OutrosUsuarios)
+                                {
+                                    <a href="@Url.Action("Mensagens", "Dashboard", new { id = usuario.Id })"
+                                       class="list-group-item list-group-item-action usuario-item">
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-container me-3">
+                                                @if (!string.IsNullOrEmpty(usuario.FotoPerfil))
+                                                {
+                                                    <img src="@usuario.FotoPerfil"
+                                                         class="avatar-img"
+                                                         style="width: 50px; height: 50px;"
+                                                         alt="@usuario.Nome">
+                                                }
+                                                else
+                                                {
+                                                    <div class="avatar-placeholder" style="width: 50px; height: 50px; font-size: 1.4rem;">
+                                                        @usuario.Nome.Substring(0, 1).ToUpper()
+                                                    </div>
+                                                }
+                                            </div>
+                                            <div class="flex-grow-1">
+                                                <h6 class="mb-0 fw-bold">@usuario.Nome</h6>
+                                                @if (!string.IsNullOrEmpty(usuario.Categoria))
+                                                {
+                                                    <small class="text-muted">
+                                                        <i class="bi bi-briefcase me-1"></i>@usuario.Categoria
+                                                    </small>
+                                                }
+                                            </div>
+                                            <div class="ms-auto">
+                                                <i class="bi bi-chevron-right text-muted"></i>
+                                            </div>
+                                        </div>
+                                    </a>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center py-5">
+                                <div class="mb-3">
+                                    <i class="bi bi-people display-1 text-muted"></i>
+                                </div>
+                                <h5>Nenhum usuário encontrado</h5>
+                                <p class="text-muted">Não há outros usuários disponíveis para conversar</p>
+                            </div>
+                        }
+                    }
+                </div>
+                
+                <div class="card-footer bg-white border-top">
+                    <a asp-action="Mensagens" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-2"></i> Voltar às Mensagens
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Animação suave ao passar o mouse
+            $('.usuario-item').hover(
+                function() { $(this).addClass('shadow-sm'); },
+                function() { $(this).removeClass('shadow-sm'); }
+            );
+            
+            // Debug: mostrar links clicados
+            $('.usuario-item, .list-group-item-action').on('click', function(e) {
+                var href = $(this).attr('href');
+                console.log("Clicou no link:", href);
+                console.log("URL completa:", window.location.origin + href);
+                return true;
+            });
+        });
+    </script>
+}
+
+<style>
+    /* ===== ESTILOS CORRIGIDOS PARA NOVA CONVERSA ===== */
+    
+    /* Reset geral para cards e áreas brancas */
+    .card, .bg-white {
+        background-color: #ffffff !important;
+    }
+    
+    /* Forçar texto preto em áreas brancas (exceto hover) */
+    .card, .card *,
+    .bg-white, .bg-white *,
+    .list-group-item,
+    .list-group-item-action,
+    .card-header, .card-body, .card-footer,
+    .bg-light {
+        color: #000000 !important;
+    }
+    
+    /* Exceções para elementos que precisam de cores específicas */
+    .text-muted {
+        color: #6c757d !important;
+    }
+    
+    .bg-light {
+        background-color: #f8f9fa !important;
+    }
+    
+    .bg-light h6.text-muted {
+        color: #6c757d !important;
+    }
+    
+    /* ===== CORREÇÃO DO HOVER - FUNDO AZUL CLARO, TEXTO PRETO ===== */
+    .usuario-item:hover {
+        background-color: #e6f2ff !important;  /* Azul clarinho em vez de branco */
+        border-left: 3px solid #0d6efd !important;
+        transform: translateX(4px);
+        transition: all 0.2s ease;
+    }
+    
+    /* Garantir que TODO o texto fique preto no hover */
+    .usuario-item:hover * {
+        color: #000000 !important;
+    }
+    
+    /* Manter badges legíveis no hover */
+    .usuario-item:hover .badge,
+    .usuario-item:hover .text-muted {
+        color: #000000 !important;
+    }
+    
+    .usuario-item:hover .bi-chevron-right {
+        color: #0d6efd !important;
+    }
+    
+    /* Indicador de favorito no hover */
+    .usuario-item:hover .favorite-indicator-big {
+        background-color: #e6f2ff !important;
+    }
+    
+    /* ===== BOTÕES ===== */
+    
+    /* Botões primários (azuis) - texto branco */
+    .btn-primary,
+    .btn-primary:hover,
+    .btn-primary:focus,
+    .btn-primary:active {
+        color: #ffffff !important;
+        background-color: #0d6efd !important;
+        border-color: #0d6efd !important;
+    }
+    
+    .btn-primary i,
+    .btn-primary:hover i,
+    .btn-primary:focus i,
+    .btn-primary:active i {
+        color: #ffffff !important;
+    }
+    
+    /* Botão "Todos" e "Favoritos" no seletor */
+    .btn-group .btn-primary {
+        color: #ffffff !important;
+    }
+    
+    .btn-group .btn-primary i {
+        color: #ffffff !important;
+    }
+    
+    /* Hover dos botões primários */
+    .btn-primary:hover {
+        background-color: #0b5ed7 !important;
+        border-color: #0a58ca !important;
+    }
+    
+    /* Botões outline */
+    .btn-outline-primary {
+        color: #0d6efd !important;
+        border-color: #0d6efd !important;
+    }
+    
+    .btn-outline-primary i {
+        color: #0d6efd !important;
+    }
+    
+    .btn-outline-primary:hover,
+    .btn-outline-primary:hover i {
+        color: #ffffff !important;
+        background-color: #0d6efd !important;
+        border-color: #0d6efd !important;
+    }
+    
+    /* Botão secundário outline */
+    .btn-outline-secondary {
+        color: #6c757d !important;
+        border-color: #6c757d !important;
+    }
+    
+    .btn-outline-secondary i {
+        color: #6c757d !important;
+    }
+    
+    .btn-outline-secondary:hover,
+    .btn-outline-secondary:hover i {
+        color: #ffffff !important;
+        background-color: #6c757d !important;
+        border-color: #6c757d !important;
+    }
+    
+    /* ===== ITENS DA LISTA ===== */
+    .usuario-item {
+        transition: all 0.2s ease;
+        cursor: pointer;
+        border-left: 3px solid transparent !important;
+        border-right: none !important;
+        position: relative;
+    }
+    
+    .usuario-item.shadow-sm {
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
+        z-index: 1;
+    }
+    
+    /* ===== FAVORITOS ===== */
+    .favorito {
+        position: relative;
+    }
+    
+    .favorite-indicator-big {
+        position: absolute;
+        top: 0;
+        right: 0;
+        background: white;
+        border-radius: 50%;
+        padding: 2px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        transition: all 0.2s ease;
+    }
+    
+    /* ===== AVATARES ===== */
+    .avatar-container {
+        position: relative;
+        display: inline-block;
+    }
+    
+    .avatar-img {
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .avatar-placeholder {
+        border-radius: 50%;
+        background-color: #0d6efd;
+        color: white !important;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .avatar-placeholder * {
+        color: white !important;
+    }
+    
+    /* ===== MODO ESCURO ===== */
+    [data-bs-theme="dark"] .card,
+    [data-bs-theme="dark"] .bg-white,
+    [data-bs-theme="dark"] .card-header,
+    [data-bs-theme="dark"] .card-body,
+    [data-bs-theme="dark"] .card-footer,
+    [data-bs-theme="dark"] .list-group-item,
+    [data-bs-theme="dark"] .list-group-item-action,
+    [data-bs-theme="dark"] .bg-light {
+        background-color: #ffffff !important;
+    }
+    
+    [data-bs-theme="dark"] .card,
+    [data-bs-theme="dark"] .card *,
+    [data-bs-theme="dark"] .bg-white,
+    [data-bs-theme="dark"] .bg-white *,
+    [data-bs-theme="dark"] .list-group-item,
+    [data-bs-theme="dark"] .list-group-item *,
+    [data-bs-theme="dark"] .list-group-item-action,
+    [data-bs-theme="dark"] .list-group-item-action *,
+    [data-bs-theme="dark"] .bg-light,
+    [data-bs-theme="dark"] .bg-light * {
+        color: #000000 !important;
+    }
+    
+    /* Hover no modo escuro */
+    [data-bs-theme="dark"] .usuario-item:hover {
+        background-color: #e6f2ff !important;
+    }
+    
+    [data-bs-theme="dark"] .usuario-item:hover * {
+        color: #000000 !important;
+    }
+    
+    /* Manter texto branco nos placeholders de avatar */
+    [data-bs-theme="dark"] .avatar-placeholder,
+    [data-bs-theme="dark"] .avatar-placeholder * {
+        color: #ffffff !important;
+    }
+    
+    /* Badges e indicadores no modo escuro */
+    [data-bs-theme="dark"] .badge.bg-primary,
+    [data-bs-theme="dark"] .badge.bg-primary * {
+        color: #ffffff !important;
+    }
+    
+    [data-bs-theme="dark"] .favorite-indicator-big {
+        background-color: #ffffff !important;
+    }
+    
+    /* Manter botões primários com texto branco no modo escuro */
+    [data-bs-theme="dark"] .btn-primary,
+    [data-bs-theme="dark"] .btn-primary:hover,
+    [data-bs-theme="dark"] .btn-primary:focus,
+    [data-bs-theme="dark"] .btn-primary:active,
+    [data-bs-theme="dark"] .btn-group .btn-primary {
+        color: #ffffff !important;
+    }
+    
+    [data-bs-theme="dark"] .btn-primary i,
+    [data-bs-theme="dark"] .btn-group .btn-primary i {
+        color: #ffffff !important;
+    }
+    
+    /* Botões outline no modo escuro */
+    [data-bs-theme="dark"] .btn-outline-primary {
+        color: #0d6efd !important;
+    }
+    
+    [data-bs-theme="dark"] .btn-outline-primary i {
+        color: #0d6efd !important;
+    }
+    
+    [data-bs-theme="dark"] .btn-outline-primary:hover,
+    [data-bs-theme="dark"] .btn-outline-primary:hover i {
+        color: #ffffff !important;
+    }
+    
+    [data-bs-theme="dark"] .btn-outline-secondary {
+        color: #6c757d !important;
+    }
+    
+    [data-bs-theme="dark"] .btn-outline-secondary i {
+        color: #6c757d !important;
+    }
+    
+    [data-bs-theme="dark"] .btn-outline-secondary:hover,
+    [data-bs-theme="dark"] .btn-outline-secondary:hover i {
+        color: #ffffff !important;
+    }
+    
+    /* Texto do header no modo escuro */
+    [data-bs-theme="dark"] h2,
+    [data-bs-theme="dark"] h2 i {
+        color: #ffffff !important;
+    }
+    
+    [data-bs-theme="dark"] .text-muted {
+        color: #adb5bd !important;
+    }
+    
+    /* Chevron icons no modo escuro */
+    [data-bs-theme="dark"] .bi-chevron-right.text-muted {
+        color: #6c757d !important;
+    }
+</style>

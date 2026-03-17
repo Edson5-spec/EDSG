@@ -1,0 +1,73 @@
+﻿@model List<EDSG.Models.ConversaResumo>
+@{
+    var usuarioId = ViewBag.UsuarioId as string;
+    var conversaAtualId = ViewContext.RouteData.Values["id"]?.ToString();
+}
+
+@if (Model != null && Model.Any()) {
+    @foreach (var conversa in Model) {
+        var isActive = conversaAtualId == conversa.OutroUsuarioId;
+        <a href="@Url.Action("Mensagens", "Dashboard", new { id = conversa.OutroUsuarioId })"
+               class="conversation-item @(isActive ? "active" : "")"
+               data-id="@conversa.OutroUsuarioId"
+               data-tooltip="Última mensagem: @conversa.UltimaMensagem.DataEnvio.ToLocalTime().ToString("dd/MM/yyyy HH:mm")">
+            
+            <div class="d-flex align-items-center">
+                <div class="flex-shrink-0 avatar-container">
+                    @if (!string.IsNullOrEmpty(conversa.OutroUsuario.FotoPerfil)) {
+                        <img src="@conversa.OutroUsuario.FotoPerfil"
+                             class="avatar-img"
+                             alt="@conversa.OutroUsuario.Nome">
+                    } else {
+                        <div class="avatar-placeholder">
+                            @conversa.OutroUsuario.Nome.Substring(0, 1).ToUpper()
+                        </div>
+                    }
+                    
+                    @if (conversa.IsFavorito) {
+                        <span class="favorite-indicator">
+                            <i class="bi bi-star-fill"></i>
+                        </span>
+                    }
+                </div>
+                
+                <div class="flex-grow-1 ms-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0 fw-bold">@conversa.OutroUsuario.Nome</h6>
+                        <small class="text-muted">
+                            @conversa.UltimaMensagem.DataEnvio.ToLocalTime().ToString("HH:mm")
+                        </small>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between align-items-center">
+                        <p class="text-muted small mb-0 text-truncate" style="max-width: 150px;">
+                            @if (conversa.UltimaMensagem.RemetenteId == conversa.OutroUsuarioId) {
+                                @conversa.UltimaMensagem.Texto
+                            } else {
+                                <span class="text-primary me-1">
+                                    <i class="bi @(conversa.UltimaMensagem.IsLida ? "bi-check-all" : "bi-check")"></i>
+                                </span>
+                                @conversa.UltimaMensagem.Texto
+                            }
+                        </p>
+                        
+                        @if (conversa.MensagensNaoLidas > 0) {
+                            <span class="unread-count-badge">@conversa.MensagensNaoLidas</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        </a>
+    }
+} else {
+    <div class="text-center py-5">
+        <div class="mb-3">
+            <i class="bi bi-chat-text display-1 text-muted"></i>
+        </div>
+        <h5>Nenhuma conversa</h5>
+        <p class="text-muted">Você ainda não tem conversas</p>
+        <a asp-action="NovaConversa" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-circle me-1"></i> Nova Conversa
+        </a>
+    </div>
+}

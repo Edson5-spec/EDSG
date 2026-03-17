@@ -1,0 +1,62 @@
+﻿@model List<EDSG.Models.Mensagem>
+@{
+    var usuarioId = ViewBag.UsuarioId as string;
+}
+
+@if (Model != null && Model.Any()) {
+    DateTime? ultimaData = null;
+    
+    @foreach (var mensagem in Model.OrderBy(m => m.DataEnvio)) {
+        var dataMensagem = mensagem.DataEnvio.ToLocalTime().Date;
+        
+        @if (!ultimaData.HasValue || ultimaData.Value != dataMensagem) {
+            <div class="message-date-separator">
+                <span>@mensagem.DataEnvio.ToLocalTime().ToString("dd MMMM yyyy")</span>
+            </div>
+            ultimaData = dataMensagem;
+        }
+        
+        var isRemetente = mensagem.RemetenteId == usuarioId;
+        
+        <div class="d-flex mb-3 @(isRemetente ? "justify-content-end" : "justify-content-start")">
+            <div class="message-bubble @(isRemetente ? "message-sent" : "message-received")"
+                 data-tooltip="@mensagem.DataEnvio.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")">
+                
+                <div class="message-text">
+                    @if (mensagem.Texto.Contains("http")) {
+                        var words = mensagem.Texto.Split(' ');
+                        foreach (var word in words) {
+                            if (word.StartsWith("http")) {
+                                <a href="@word" target="_blank" rel="noopener noreferrer">@word</a>
+                            } else {
+                                @word
+                            }
+                            @(" ")
+                        }
+                    } else {
+                        @mensagem.Texto
+                    }
+                </div>
+                
+                <div class="message-time">
+                    @mensagem.DataEnvio.ToLocalTime().ToString("HH:mm")
+                    @if (isRemetente) {
+                        if (mensagem.IsLida) {
+                            <i class="bi bi-check-all text-primary"></i>
+                        } else {
+                            <i class="bi bi-check"></i>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    }
+} else {
+    <div class="text-center py-5">
+        <div class="mb-3">
+            <i class="bi bi-chat-left-text display-1 text-muted"></i>
+        </div>
+        <h5>Nenhuma mensagem</h5>
+        <p class="text-muted">Envie a primeira mensagem para iniciar a conversa</p>
+    </div>
+}

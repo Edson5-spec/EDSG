@@ -1,0 +1,34 @@
+## Ficheiros do Visual Studio
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Ficheiros de build
+Build/
+[Pp]ublish/
+*.pubxml
+*.publishproj
+
+## Pacotes NuGet
+packages/
+*.nupkg
+
+## Ficheiros da aplicação
+*.db
+*.log
+*.tmp
+*.temp
+appsettings.Development.json
+
+## Pastas do projeto
+**/wwwroot/uploads/
+**/Migrations/
+
+## Ficheiros do sistema
+.DS_Store
+Thumbs.db
+desktop.ini

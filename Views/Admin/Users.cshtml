@@ -1,0 +1,333 @@
+﻿@model List<EDSG.Controllers.UserAdminViewModel>
+@{
+    ViewData["Title"] = "Gerir Utilizadores";
+}
+
+@functions {
+    string TruncateId(string id)
+    {
+        return id?.Length > 8 ? id.Substring(0, 8) + "..." : id;
+    }
+}
+
+<div class="container-fluid">
+    <!-- Cabeçalho -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-2">
+                <i class="bi bi-people-fill text-primary me-2"></i>Gestão de Utilizadores
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Utilizadores</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="col-auto">
+            <a asp-action="SystemStats" class="btn btn-outline-info">
+                <i class="bi bi-graph-up me-1"></i> Estatísticas
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light py-3">
+            <h5 class="mb-0"><i class="bi bi-funnel me-2"></i>Filtros de Pesquisa</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-lg-4 col-md-6">
+                    <label class="form-label">Pesquisar</label>
+                    <input type="text" class="form-control" name="search"
+                           placeholder="Nome, email ou localização" value="@ViewBag.Search">
+                    <small class="text-muted">A pesquisa não diferencia maiúsculas/minúsculas</small>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label">Tipo de Utilizador</label>
+                    <select class="form-select" name="role">
+                        <option value="">Todos</option>
+                        <option value="professional" selected="@(ViewBag.Role == "professional")">Profissionais</option>
+                        <option value="client" selected="@(ViewBag.Role == "client")">Clientes</option>
+                    </select>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label">Estado da Conta</label>
+                    <select class="form-select" name="active">
+                        <option value="">Todos</option>
+                        <option value="true" selected="@(ViewBag.Active == true)">Ativos</option>
+                        <option value="false" selected="@(ViewBag.Active == false)">Inativos</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-6 d-flex align-items-end">
+                    <div class="d-grid gap-2 w-100">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search me-1"></i> Filtrar
+                        </button>
+                        <a asp-action="Users" class="btn btn-outline-secondary">Limpar</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Estatísticas Rápidas -->
+    <div class="row g-4 mb-4">
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-start border-primary border-4 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <div class="text-xs fw-bold text-primary text-uppercase mb-1">
+                                Total
+                            </div>
+                            <div class="h3 mb-0 fw-bold">@Model.Count</div>
+                        </div>
+                        <div class="flex-shrink-0">
+                            <i class="bi bi-people-fill text-primary fs-1 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-start border-success border-4 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <div class="text-xs fw-bold text-success text-uppercase mb-1">
+                                Profissionais
+                            </div>
+                            <div class="h3 mb-0 fw-bold">@Model.Count(u => !string.IsNullOrEmpty(u.User.Categoria))</div>
+                        </div>
+                        <div class="flex-shrink-0">
+                            <i class="bi bi-briefcase-fill text-success fs-1 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-start border-warning border-4 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <div class="text-xs fw-bold text-warning text-uppercase mb-1">
+                                Administradores
+                            </div>
+                            <div class="h3 mb-0 fw-bold">@Model.Count(u => u.IsAdmin)</div>
+                        </div>
+                        <div class="flex-shrink-0">
+                            <i class="bi bi-shield-shaded text-warning fs-1 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-start border-danger border-4 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <div class="text-xs fw-bold text-danger text-uppercase mb-1">
+                                Inativos
+                            </div>
+                            <div class="h3 mb-0 fw-bold">@Model.Count(u => !u.User.IsActive)</div>
+                        </div>
+                        <div class="flex-shrink-0">
+                            <i class="bi bi-person-x-fill text-danger fs-1 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabela de Utilizadores -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-table me-2"></i>Lista de Utilizadores</h5>
+            <span class="badge bg-secondary">@Model.Count registos</span>
+        </div>
+        <div class="card-body p-0">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show m-3" role="alert">
+                    <i class="bi bi-check-circle me-2"></i> @TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show m-3" role="alert">
+                    <i class="bi bi-exclamation-triangle me-2"></i> @TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Utilizador</th>
+                            <th>Contacto</th>
+                            <th>Tipo / Categoria</th>
+                            <th>Estado</th>
+                            <th>Registo</th>
+                            <th class="text-end">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center py-5">
+                                    <div class="text-muted">
+                                        <i class="bi bi-people display-4"></i>
+                                        <p class="mt-3">Nenhum utilizador encontrado</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var userVm in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar me-3">
+                                                <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center"
+                                                     style="width: 40px; height: 40px;">
+                                                    <span class="fw-bold">@userVm.User.Nome.Substring(0, 1).ToUpper()</span>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <strong class="d-block">@userVm.User.Nome</strong>
+                                                <small class="text-muted">ID: @TruncateId(userVm.User.Id)</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div>
+                                            <div><i class="bi bi-envelope me-1 text-muted small"></i>@userVm.User.Email</div>
+                                            @if (!string.IsNullOrEmpty(userVm.User.PhoneNumber))
+                                            {
+                                                <div class="mt-1"><i class="bi bi-telephone me-1 text-muted small"></i>@userVm.User.PhoneNumber</div>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(userVm.User.Categoria))
+                                        {
+                                            <div>
+                                                <span class="badge bg-success mb-1">Profissional</span>
+                                                <div class="small text-muted">@userVm.User.Categoria</div>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-info">Cliente</span>
+                                        }
+                                        @if (userVm.User.PremiumAtivo)
+                                        {
+                                            <span class="badge bg-warning text-dark mt-1">Premium</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (userVm.User.IsActive)
+                                        {
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle me-1"></i>Ativo
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">
+                                                <i class="bi bi-x-circle me-1"></i>Inativo
+                                            </span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            <i class="bi bi-calendar me-1"></i>
+                                            @userVm.User.DataRegistro.ToString("dd/MM/yyyy")
+                                        </small>
+                                        <br>
+                                        <small class="text-muted">
+                                            <i class="bi bi-clock me-1"></i>
+                                            @userVm.DiasDesdeRegistro dias
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex justify-content-end gap-2">
+                                            <a asp-action="ViewUserProfile" asp-route-id="@userVm.User.Id"
+                                               class="btn btn-sm btn-outline-primary" data-bs-toggle="tooltip" title="Ver Perfil">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <form asp-action="ToggleUserStatus" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@userVm.User.Id" />
+                                                <button type="submit"
+                                                        class="btn btn-sm @(userVm.User.IsActive ? "btn-outline-warning" : "btn-outline-success")"
+                                                        data-bs-toggle="tooltip"
+                                                        title="@(userVm.User.IsActive ? "Desativar" : "Ativar")">
+                                                    <i class="bi @(userVm.User.IsActive ? "bi-person-x" : "bi-person-check")"></i>
+                                                </button>
+                                            </form>
+                                            <form asp-action="ToggleAdminRole" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@userVm.User.Id" />
+                                                <button type="submit"
+                                                        class="btn btn-sm @(userVm.IsAdmin ? "btn-outline-danger" : "btn-outline-warning")"
+                                                        data-bs-toggle="tooltip"
+                                                        title="@(userVm.IsAdmin ? "Remover Admin" : "Tornar Admin")">
+                                                    <i class="bi bi-shield @(userVm.IsAdmin ? "text-danger" : "text-warning")"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer bg-light py-3">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <small class="text-muted">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Mostrando @Model.Count utilizadores. Última atualização: @DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+                    </small>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <!-- Placeholder para paginação, se implementada -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            // Inicializar tooltips
+            $('[data-bs-toggle="tooltip"]').tooltip();
+
+            // Confirmação para alterar admin
+            $('form[action*="ToggleAdminRole"]').on('submit', function (e) {
+                var action = $(this).find('button').hasClass('btn-outline-danger') ? 'remover' : 'conceder';
+                return confirm(`Tem certeza que deseja ${action} privilégios de administrador?`);
+            });
+
+            // Confirmação para alterar estado
+            $('form[action*="ToggleUserStatus"]').on('submit', function (e) {
+                var action = $(this).find('button').hasClass('btn-outline-warning') ? 'desativar' : 'ativar';
+                return confirm(`Tem certeza que deseja ${action} esta conta?`);
+            });
+        });
+    </script>
+}

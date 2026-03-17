@@ -1,0 +1,547 @@
+﻿@model EDSG.Models.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var isProfissional = Model.Modo == ModoDashboard.Profissional;
+    var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+}
+
+<div class="container-fluid">
+    <!-- Header com seletor de modo -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">
+                        <i class="bi @(isProfissional ? "bi-briefcase" : "bi-person") text-primary me-2"></i>
+                        Dashboard @(isProfissional ? "Profissional" : "Cliente")
+                    </h1>
+                    <p class="text-muted mb-0">
+                        @if (isProfissional)
+                        {
+                            <span>Bem-vindo ao seu painel profissional. Aqui pode gerir os seus serviços e interações.</span>
+                        }
+                        else
+                        {
+                            <span>Bem-vindo ao seu painel de cliente. Aqui pode acompanhar os seus pedidos.</span>
+                        }
+                    </p>
+                </div>
+                
+                <!-- Seletor de Modo -->
+                <div class="btn-group" role="group">
+                    <form asp-action="SwitchMode" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" name="mode" value="Cliente" 
+                                class="btn @(isProfissional ? "btn-outline-primary" : "btn-primary")">
+                            <i class="bi bi-person"></i> Modo Cliente
+                        </button>
+                    </form>
+                    <form asp-action="SwitchMode" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" name="mode" value="Profissional" 
+                                class="btn @(isProfissional ? "btn-primary" : "btn-outline-primary")">
+                            <i class="bi bi-briefcase"></i> Modo Profissional
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (isProfissional)
+    {
+        <!-- DASHBOARD PROFISSIONAL -->
+        <div class="row">
+            <!-- Estatísticas Rápidas -->
+            <div class="col-12 mb-4">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <div class="card bg-primary text-white h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="text-white-50">Total Serviços</h6>
+                                        <h3 class="mb-0" id="total-servicos">@(Model.Estatisticas?.TotalServicos ?? 0)</h3>
+                                    </div>
+                                    <i class="bi bi-briefcase display-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card bg-success text-white h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="text-white-50">Concluídos</h6>
+                                        <h3 class="mb-0" id="servicos-concluidos">@(Model.Estatisticas?.ServicosConcluidos ?? 0)</h3>
+                                    </div>
+                                    <i class="bi bi-check-circle display-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card bg-warning text-white h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="text-white-50">Avaliação Média</h6>
+                                        <h3 class="mb-0" id="avaliacao-media">@(Model.Estatisticas?.AvaliacaoMedia.ToString("F1") ?? "0.0")</h3>
+                                    </div>
+                                    <i class="bi bi-star display-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card bg-info text-white h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="text-white-50">Receita Total</h6>
+                                        <h3 class="mb-0" id="receita-total">€@(Model.Estatisticas?.ReceitaTotal.ToString("F0") ?? "0")</h3>
+                                    </div>
+                                    <i class="bi bi-cash display-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Meus Serviços Profissionais -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="bi bi-briefcase text-primary me-2"></i>
+                            Meus Serviços Profissionais
+                        </h5>
+                        <a asp-controller="ServicosProfissionais" asp-action="Create" class="btn btn-sm btn-success">
+                            <i class="bi bi-plus-circle"></i> Novo
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        @if (Model.ServicosProfissionais != null && Model.ServicosProfissionais.Any())
+                        {
+                            <div class="list-group">
+                                @foreach (var servico in Model.ServicosProfissionais.Take(5))
+                                {
+                                    <a asp-controller="ServicosProfissionais" asp-action="Details" asp-route-id="@servico.Id" 
+                                       class="list-group-item list-group-item-action">
+                                        <div class="d-flex w-100 justify-content-between">
+                                            <h6 class="mb-1">@servico.Nome</h6>
+                                            <small class="text-muted">€@servico.Preco</small>
+                                        </div>
+                                        <p class="mb-1 small">@(servico.Descricao?.Length > 50 ? servico.Descricao.Substring(0,50) + "..." : servico.Descricao)</p>
+                                    </a>
+                                }
+                            </div>
+                            <div class="text-center mt-3">
+                                <a asp-controller="ServicosProfissionais" asp-action="Index" class="btn btn-outline-primary btn-sm">
+                                    Ver Todos
+                                </a>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center py-4">
+                                <i class="bi bi-briefcase display-1 text-muted"></i>
+                                <p class="mt-3">Ainda não criou nenhum serviço profissional.</p>
+                                <a asp-controller="ServicosProfissionais" asp-action="Create" class="btn btn-success">
+                                    <i class="bi bi-plus-circle"></i> Criar Primeiro
+                                </a>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Solicitações Recebidas -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-inbox text-warning me-2"></i>
+                            Solicitações Recebidas
+                        </h5>
+                    </div>
+                    <div class="card-body" id="solicitacoes-container">
+                        @if (Model.ServicosPendentes != null && Model.ServicosPendentes.Any())
+                        {
+                            <div class="list-group">
+                                @foreach (var servico in Model.ServicosPendentes.Take(5))
+                                {
+                                    <a asp-action="DetalhesServico" asp-route-id="@servico.Id" class="list-group-item list-group-item-action">
+                                        <div class="d-flex w-100 justify-content-between">
+                                            <h6 class="mb-1">@servico.Titulo</h6>
+                                            <small class="text-muted">@servico.DataSolicitacao.ToString("dd/MM")</small>
+                                        </div>
+                                        <p class="mb-1 small">Cliente: @servico.Cliente?.Nome</p>
+                                        <span class="badge bg-warning">Pendente</span>
+                                    </a>
+                                }
+                            </div>
+                            <div class="text-center mt-3">
+                                <a asp-action="Servicos" class="btn btn-outline-primary btn-sm">
+                                    Ver Todas
+                                </a>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center py-4">
+                                <i class="bi bi-inbox display-1 text-muted"></i>
+                                <p class="mt-3">Nenhuma solicitação pendente.</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Serviços em Andamento -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-play-circle text-info me-2"></i>
+                            Serviços em Andamento
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        @if (Model.ServicosAtivos != null && Model.ServicosAtivos.Any())
+                        {
+                            <div class="list-group">
+                                @foreach (var servico in Model.ServicosAtivos.Take(5))
+                                {
+                                    <a asp-action="DetalhesServico" asp-route-id="@servico.Id" class="list-group-item list-group-item-action">
+                                        <div class="d-flex w-100 justify-content-between">
+                                            <h6 class="mb-1">@servico.Titulo</h6>
+                                            <small class="text-muted">€@servico.PrecoAcordado</small>
+                                        </div>
+                                        <p class="mb-1 small">Cliente: @servico.Cliente?.Nome</p>
+                                        <span class="badge @(servico.Estado == EstadoServico.EmProgresso ? "bg-info" : "bg-primary")">
+                                            @(servico.Estado == EstadoServico.EmProgresso ? "Em Progresso" : "Aceite")
+                                        </span>
+                                    </a>
+                                }
+                            </div>
+                            <div class="text-center mt-3">
+                                <a asp-action="Servicos" class="btn btn-outline-primary btn-sm">
+                                    Ver Todos
+                                </a>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center py-4">
+                                <i class="bi bi-play-circle display-1 text-muted"></i>
+                                <p class="mt-3">Nenhum serviço em andamento.</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Avaliações Recebidas -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-star text-warning me-2"></i>
+                            Últimas Avaliações
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        @if (Model.AvaliacoesRecebidas != null && Model.AvaliacoesRecebidas.Any())
+                        {
+                            <div class="list-group">
+                                @foreach (var avaliacao in Model.AvaliacoesRecebidas.Take(5))
+                                {
+                                    <div class="list-group-item">
+                                        <div class="d-flex w-100 justify-content-between">
+                                            <h6 class="mb-1">@avaliacao.Avaliador?.Nome</h6>
+                                            <div>
+                                                @for (int i = 1; i <= 5; i++)
+                                                {
+                                                    if (i <= avaliacao.Nota)
+                                                    {
+                                                        <i class="bi bi-star-fill text-warning"></i>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-star text-muted"></i>
+                                                    }
+                                                }
+                                            </div>
+                                        </div>
+                                        <p class="mb-1 small">@avaliacao.Comentario</p>
+                                        <small class="text-muted">@avaliacao.DataAvaliacao.ToString("dd/MM/yyyy")</small>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center py-4">
+                                <i class="bi bi-star display-1 text-muted"></i>
+                                <p class="mt-3">Ainda não recebeu avaliações.</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- DASHBOARD CLIENTE -->
+        <div class="row">
+            <!-- Serviços Pendentes -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="bi bi-clock-history text-warning me-2"></i>
+                            Solicitações Pendentes
+                        </h5>
+                        <a asp-controller="Home" asp-action="Procurar" class="btn btn-sm btn-primary">
+                            <i class="bi bi-search"></i> Novo
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        @if (Model.ServicosPendentes != null && Model.ServicosPendentes.Any())
+                        {
+                            <div class="list-group">
+                                @foreach (var servico in Model.ServicosPendentes.Take(5))
+                                {
+                                    <a asp-action="DetalhesServico" asp-route-id="@servico.Id" class="list-group-item list-group-item-action">
+                                        <div class="d-flex w-100 justify-content-between">
+                                            <h6 class="mb-1">@servico.Titulo</h6>
+                                            <small class="text-muted">€@servico.PrecoAcordado</small>
+                                        </div>
+                                        <p class="mb-1 small">Profissional: @servico.Profissional?.Nome</p>
+                                        <span class="badge bg-warning">Aguardando</span>
+                                    </a>
+                                }
+                            </div>
+                            <div class="text-center mt-3">
+                                <a asp-action="Servicos" class="btn btn-outline-primary btn-sm">
+                                    Ver Todas
+                                </a>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center py-4">
+                                <i class="bi bi-clock-history display-1 text-muted"></i>
+                                <p class="mt-3">Nenhuma solicitação pendente.</p>
+                                <a asp-controller="Home" asp-action="Procurar" class="btn btn-primary">
+                                    <i class="bi bi-search"></i> Procurar Profissionais
+                                </a>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Serviços em Andamento -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-play-circle text-info me-2"></i>
+                            Serviços em Andamento
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        @if (Model.ServicosAtivos != null && Model.ServicosAtivos.Any())
+                        {
+                            <div class="list-group">
+                                @foreach (var servico in Model.ServicosAtivos.Take(5))
+                                {
+                                    <a asp-action="DetalhesServico" asp-route-id="@servico.Id" class="list-group-item list-group-item-action">
+                                        <div class="d-flex w-100 justify-content-between">
+                                            <h6 class="mb-1">@servico.Titulo</h6>
+                                            <small class="text-muted">€@servico.PrecoAcordado</small>
+                                        </div>
+                                        <p class="mb-1 small">Profissional: @servico.Profissional?.Nome</p>
+                                        <span class="badge @(servico.Estado == EstadoServico.EmProgresso ? "bg-info" : "bg-primary")">
+                                            @(servico.Estado == EstadoServico.EmProgresso ? "Em Progresso" : servico.Estado.ToString())
+                                        </span>
+                                    </a>
+                                }
+                            </div>
+                            <div class="text-center mt-3">
+                                <a asp-action="Servicos" class="btn btn-outline-primary btn-sm">
+                                    Ver Todos
+                                </a>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center py-4">
+                                <i class="bi bi-play-circle display-1 text-muted"></i>
+                                <p class="mt-3">Nenhum serviço em andamento.</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Serviços Concluídos -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-check-circle text-success me-2"></i>
+                            Serviços Concluídos
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        @if (Model.ServicosConcluidos != null && Model.ServicosConcluidos.Any())
+                        {
+                            <div class="list-group">
+                                @foreach (var servico in Model.ServicosConcluidos.Take(5))
+                                {
+                                    <a asp-action="DetalhesServico" asp-route-id="@servico.Id" class="list-group-item list-group-item-action">
+                                        <div class="d-flex w-100 justify-content-between">
+                                            <h6 class="mb-1">@servico.Titulo</h6>
+                                            <small class="text-muted">@servico.DataConclusaoFinal?.ToString("dd/MM")</small>
+                                        </div>
+                                        <p class="mb-1 small">Profissional: @servico.Profissional?.Nome</p>
+                                        @if (servico.NotaCliente.HasValue)
+                                        {
+                                            <div>
+                                                @for (int i = 1; i <= 5; i++)
+                                                {
+                                                    if (i <= servico.NotaCliente)
+                                                    {
+                                                        <i class="bi bi-star-fill text-warning"></i>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-star text-muted"></i>
+                                                    }
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning">Avaliar</span>
+                                        }
+                                    </a>
+                                }
+                            </div>
+                            <div class="text-center mt-3">
+                                <a asp-action="Servicos" class="btn btn-outline-primary btn-sm">
+                                    Ver Todos
+                                </a>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center py-4">
+                                <i class="bi bi-check-circle display-1 text-muted"></i>
+                                <p class="mt-3">Nenhum serviço concluído.</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Favoritos -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="bi bi-star text-warning me-2"></i>
+                            Profissionais Favoritos
+                        </h5>
+                        <a asp-action="Favoritos" class="btn btn-sm btn-outline-warning">
+                            Ver Todos
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        @if (Model.Favoritos != null && Model.Favoritos.Any())
+                        {
+                            <div class="list-group">
+                                @foreach (var favorito in Model.Favoritos.Take(5))
+                                {
+                                    <a asp-controller="Home" asp-action="DetalhesProfissional" asp-route-id="@favorito.Id" 
+                                       class="list-group-item list-group-item-action">
+                                        <div class="d-flex w-100 justify-content-between">
+                                            <h6 class="mb-1">@favorito.Nome</h6>
+                                            <small>@favorito.Categoria</small>
+                                        </div>
+                                        <p class="mb-1 small">@favorito.Localizacao</p>
+                                        <small class="text-muted">€@favorito.PrecoBase/h</small>
+                                    </a>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center py-4">
+                                <i class="bi bi-star display-1 text-muted"></i>
+                                <p class="mt-3">Ainda não tem favoritos.</p>
+                                <a asp-controller="Home" asp-action="Procurar" class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-search"></i> Explorar Profissionais
+                                </a>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Mensagens Recentes -->
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-chat-dots text-primary me-2"></i>
+                        Mensagens Recentes
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.MensagensRecebidas != null && Model.MensagensRecebidas.Any())
+                    {
+                        <div class="list-group">
+                            @foreach (var msg in Model.MensagensRecebidas.Take(5))
+                            {
+                                <a asp-action="Mensagens" asp-route-id="@msg.RemetenteId" class="list-group-item list-group-item-action">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h6 class="mb-1">@msg.Remetente?.Nome</h6>
+                                        <small class="text-muted">@msg.DataEnvio.ToString("HH:mm dd/MM")</small>
+                                    </div>
+                                    <p class="mb-1 small">@(msg.Texto.Length > 50 ? msg.Texto.Substring(0,50) + "..." : msg.Texto)</p>
+                                </a>
+                            }
+                        </div>
+                        <div class="text-center mt-3">
+                            <a asp-action="Mensagens" class="btn btn-outline-primary btn-sm">
+                                Ver Todas as Mensagens
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="bi bi-chat-dots display-1 text-muted"></i>
+                            <p class="mt-3">Nenhuma mensagem recente.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="~/js/realtime-silencioso.js" asp-append-version="true"></script>
+}

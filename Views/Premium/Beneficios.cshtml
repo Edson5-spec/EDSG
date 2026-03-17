@@ -1,0 +1,844 @@
+﻿@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
+@model EDSG.Controllers.PremiumViewModel
+@{
+    ViewData["Title"] = "Premium EDSG";
+    var stripeKey = ViewBag.StripePublishableKey ?? "";
+    var user = await UserManager.GetUserAsync(User);
+    var userNif = user?.NIF ?? "";
+}
+
+@section Scripts {
+    @if (!string.IsNullOrEmpty(stripeKey))
+    {
+        <script src="https://js.stripe.com/v3/"></script>
+    }
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+}
+
+<style>
+    .premium-card {
+        transition: all 0.3s ease;
+        border: none;
+        border-radius: 20px;
+        overflow: hidden;
+        border: 1px solid rgba(0,0,0,0.05);
+        height: 100%;
+    }
+
+        .premium-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1) !important;
+        }
+
+    .icon-circle {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto;
+        font-size: 2rem;
+        transition: all 0.3s ease;
+    }
+
+    .hero-gradient {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 30px;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .btn-premium {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 1rem 2.5rem;
+        font-weight: 600;
+        border-radius: 50px;
+        transition: all 0.3s ease;
+    }
+
+        .btn-premium:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+            color: white;
+        }
+
+    .pricing-card {
+        border: 2px solid #e2e8f0;
+        border-radius: 24px;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        height: 100%;
+    }
+
+        .pricing-card:hover {
+            border-color: #667eea;
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(102, 126, 234, 0.15);
+        }
+
+        .pricing-card.popular {
+            border-color: #667eea;
+            background: #f8fafc;
+        }
+
+    .popular-badge {
+        position: absolute;
+        top: 20px;
+        right: -35px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 8px 40px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transform: rotate(45deg);
+    }
+
+    .price {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: #1e293b;
+    }
+
+        .price small {
+            font-size: 1rem;
+            font-weight: 400;
+            color: #64748b;
+        }
+
+    .feature-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+        .feature-list li {
+            padding: 8px 0;
+            display: flex;
+            align-items: center;
+            color: #475569;
+        }
+
+        .feature-list i {
+            color: #10b981;
+            margin-right: 12px;
+            font-size: 1.1rem;
+        }
+
+    .status-badge {
+        padding: 8px 20px;
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .status-active {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+    }
+
+    .status-expiring {
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        color: white;
+    }
+
+    .status-canceled {
+        background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+        color: white;
+    }
+
+    .progress-expiry {
+        height: 10px;
+        border-radius: 50px;
+        background-color: #e2e8f0;
+        overflow: hidden;
+    }
+
+    .progress-expiry-bar {
+        height: 100%;
+        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50px;
+        transition: width 0.3s ease;
+    }
+
+    .testimonial-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 20px;
+        transition: all 0.3s ease;
+    }
+
+    .stat-number {
+        font-size: 2.5rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .transaction-table th {
+        background: #f8fafc;
+        color: #1e293b;
+        font-weight: 600;
+        font-size: 0.85rem;
+        padding: 1rem;
+    }
+
+    .transaction-table td {
+        padding: 1rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .invoice-btn {
+        transition: all 0.2s ease;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #f1f5f9;
+        color: #667eea;
+    }
+
+        .invoice-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: scale(1.1);
+        }
+
+    .badge-completed {
+        background: #10b981;
+        color: white;
+        padding: 4px 12px;
+        border-radius: 50px;
+        font-size: 0.8rem;
+    }
+</style>
+
+<div class="container py-5">
+    <!-- Hero Section -->
+    <div class="hero-gradient text-white p-5 mb-5">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h1 class="display-4 fw-bold mb-4">Destaque-se na EDSG</h1>
+                <p class="lead mb-4 opacity-90">Seja Premium e tenha acesso a recursos exclusivos que vão ajudar o seu negócio a crescer na plataforma.</p>
+            </div>
+            <div class="col-lg-4 text-center d-none d-lg-block">
+                <i class="bi bi-crown display-1 opacity-50"></i>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-4 rounded-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["InfoMessage"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show mb-4 rounded-4" role="alert">
+            <i class="bi bi-info-circle-fill me-2"></i> @TempData["InfoMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-4 rounded-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (Model.IsAuthenticated && Model.IsPremium)
+    {
+        <!-- Status do Utilizador Premium -->
+        <div class="card premium-card shadow-lg mb-5">
+            <div class="card-body p-4">
+                <div class="row align-items-center">
+                    <div class="col-lg-8">
+                        <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+                            @if (Model.AutoRenew)
+                            {
+                                if (Model.DaysRemaining <= 7)
+                                {
+                                    <span class="status-badge status-expiring">
+                                        <i class="bi bi-exclamation-triangle me-2"></i>
+                                        A expirar em @Model.DaysRemaining dias
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge status-active">
+                                        <i class="bi bi-check-circle me-2"></i>
+                                        Premium Ativo
+                                    </span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="status-badge status-canceled">
+                                    <i class="bi bi-x-circle me-2"></i>
+                                    Cancelado (expira em @Model.DaysRemaining dias)
+                                </span>
+                            }
+                        </div>
+
+                        <h4 class="fw-bold mb-3">
+                            <i class="bi bi-crown text-warning me-2"></i>
+                            @Model.CurrentPlan
+                        </h4>
+
+                        <div class="row">
+                            <div class="col-md-7">
+                                @{
+                                    var totalDays = 365;
+                                    var daysPassed = totalDays - Model.DaysRemaining;
+                                    var progress = totalDays > 0 ? (daysPassed * 100 / totalDays) : 0;
+                                }
+                                <div class="progress-expiry mb-2" style="width: 100%; max-width: 300px;">
+                                    <div class="progress-expiry-bar" style="width: @Math.Min(100, Math.Max(0, progress))%"></div>
+                                </div>
+                                <p class="text-muted mb-0">
+                                    <i class="bi bi-calendar3 me-2"></i>
+                                    <strong>Expira em:</strong> @Model.PremiumExpiryDate?.ToString("dd/MM/yyyy")
+                                    <span class="badge bg-light text-dark ms-2">@Model.DaysRemaining dias</span>
+                                </p>
+                            </div>
+                            <div class="col-md-5 mt-3 mt-md-0">
+                                <div class="d-flex gap-2">
+                                    @if (Model.AutoRenew)
+                                    {
+                                        <button class="btn btn-outline-warning rounded-pill px-4" onclick="confirmCancel()">
+                                            <i class="bi bi-x-circle me-2"></i>Cancelar
+                                        </button>
+                                        <form method="post" asp-action="CancelarAssinatura" id="cancelForm" style="display: none;">
+                                            @Html.AntiForgeryToken()
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <button class="btn btn-outline-success rounded-pill px-4" onclick="confirmReactivate()">
+                                            <i class="bi bi-arrow-repeat me-2"></i>Reativar
+                                        </button>
+                                        <form method="post" asp-action="ReativarAssinatura" id="reactivateForm" style="display: none;">
+                                            @Html.AntiForgeryToken()
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+                        <i class="bi bi-crown fs-1 text-primary opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Benefícios -->
+    <h2 class="text-center fw-bold mb-5">O que ganha sendo Premium</h2>
+
+    <div class="row g-4 mb-5">
+        @foreach (var benefit in Model.Benefits)
+        {
+            var bgColor = benefit.Color == "primary" ? "#e6f0ff" :
+            benefit.Color == "success" ? "#e6f7e6" :
+            benefit.Color == "warning" ? "#fff4e6" :
+            benefit.Color == "danger" ? "#ffe6e6" :
+            benefit.Color == "info" ? "#e6f7ff" :
+            benefit.Color == "purple" ? "#f3e6ff" :
+            benefit.Color == "pink" ? "#ffe6f0" :
+            "#f0f0f0";
+
+            var textColor = benefit.Color == "primary" ? "#4361ee" :
+            benefit.Color == "success" ? "#2ecc71" :
+            benefit.Color == "warning" ? "#f39c12" :
+            benefit.Color == "danger" ? "#e74c3c" :
+            benefit.Color == "info" ? "#3498db" :
+            benefit.Color == "purple" ? "#9b59b6" :
+            benefit.Color == "pink" ? "#e83e8c" :
+            "#6c757d";
+
+            <div class="col-lg-3 col-md-6">
+                <div class="card premium-card shadow-sm">
+                    <div class="card-body text-center p-4">
+                        <div class="icon-circle mb-4" style="background-color: @bgColor; color: @textColor;">
+                            <i class="bi @benefit.Icon"></i>
+                        </div>
+                        <h5 class="fw-bold mb-3">@benefit.Title</h5>
+                        <p class="text-muted small mb-3">@benefit.Description</p>
+                        <p class="small text-secondary">@benefit.LongDescription</p>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Planos e Preços -->
+    <h2 class="text-center fw-bold mb-5">Escolha o seu plano</h2>
+
+    <div class="row justify-content-center g-4 mb-5">
+        @foreach (var plan in Model.Plans)
+        {
+            var btnColor = plan.Color == "primary" ? "btn-primary" :
+            plan.Color == "success" ? "btn-success" : "btn-warning";
+
+            <div class="col-lg-4 col-md-6">
+                <div class="card pricing-card @(plan.IsPopular ? "popular" : "")">
+                    @if (plan.IsPopular)
+                    {
+                        <div class="popular-badge">MAIS POPULAR</div>
+                    }
+
+                    <div class="card-body p-4">
+                        <div class="text-center mb-4">
+                            <i class="bi @plan.Icon fs-1 text-@plan.Color mb-3"></i>
+                            <h3 class="fw-bold">@plan.Name</h3>
+                            <div class="price">
+                                €@plan.Price.ToString("F2")
+                                <small>/@plan.Period</small>
+                            </div>
+                            @if (!string.IsNullOrEmpty(plan.Savings))
+                            {
+                                <span class="badge bg-success mt-2">@plan.Savings</span>
+                            }
+                            <p class="text-muted mt-3">@plan.Description</p>
+                        </div>
+
+                        <ul class="feature-list">
+                            @foreach (var feature in plan.Features)
+                            {
+                                <li><i class="bi bi-check-circle-fill"></i> @feature</li>
+                            }
+                        </ul>
+
+                        <div class="mt-4">
+                            @if (Model.IsAuthenticated)
+                            {
+                                if (Model.IsPremium && Model.CurrentPlan?.Contains(plan.Name) == true)
+                                {
+                                    <button class="btn btn-success w-100 rounded-pill py-2" disabled>
+                                        <i class="bi bi-check-lg me-2"></i>Plano Atual
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button class="btn @btnColor w-100 rounded-pill py-2" onclick="checkout('@plan.Id')">
+                                        <i class="bi bi-lightning-charge me-2"></i>Assinar Agora
+                                    </button>
+                                }
+                            }
+                            else
+                            {
+                                <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Beneficios", "Premium")"
+                                   class="btn btn-outline-primary w-100 rounded-pill py-2">
+                                    <i class="bi bi-box-arrow-in-right me-2"></i>Login para assinar
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (Model.IsAuthenticated && Model.RecentTransactions.Any())
+    {
+        <!-- Transações Recentes -->
+        <h2 class="text-center fw-bold mb-4">Pagamentos Recentes</h2>
+
+        <div class="card shadow-lg border-0 mb-5">
+            <div class="table-responsive">
+                <table class="table transaction-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Plano</th>
+                            <th>Valor</th>
+                            <th>Status</th>
+                            <th class="text-center">Fatura</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var transaction in Model.RecentTransactions)
+                        {
+                            <tr>
+                                <td>@transaction.TransactionDate.ToString("dd/MM/yyyy")</td>
+                                <td class="fw-bold">@(!string.IsNullOrEmpty(transaction.PlanName) ? transaction.PlanName : "Premium")</td>
+                                <td>€@transaction.Amount.ToString("F2")</td>
+                                <td>
+                                    @if (transaction.Status == "completed")
+                                    {
+                                        <span class="badge-completed">Pago</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning">Pendente</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (transaction.Status == "completed")
+                                    {
+                                        <form method="post" asp-action="DownloadFatura" asp-route-id="@transaction.Id">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="invoice-btn" title="Descarregar Fatura">
+                                                <i class="bi bi-file-pdf"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    <!-- Depoimentos -->
+    <h2 class="text-center fw-bold mb-5">O que dizem os nossos membros</h2>
+
+    <div class="row g-4 mb-5">
+        @foreach (var testimonial in Model.Testimonials)
+        {
+            <div class="col-lg-3 col-md-6">
+                <div class="card testimonial-card h-100 shadow-lg">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="rounded-circle bg-white bg-opacity-25 p-3 me-3">
+                                <i class="bi bi-person-circle fs-3"></i>
+                            </div>
+                            <div>
+                                <h5 class="mb-0 text-white">@testimonial.Name</h5>
+                                <small class="opacity-75">@testimonial.Profession</small>
+                            </div>
+                        </div>
+                        <p class="fst-italic mb-3 text-white opacity-90">"@testimonial.Comment"</p>
+                        <div>
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                <i class="bi bi-star-fill text-warning me-1"></i>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- FAQ -->
+    <h2 class="text-center fw-bold mb-5">Perguntas Frequentes</h2>
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100 p-4">
+                <h5 class="fw-bold mb-3">
+                    <i class="bi bi-question-circle-fill text-primary me-2"></i>
+                    Como funciona o pagamento?
+                </h5>
+                <p class="text-muted mb-0">
+                    Aceitamos todos os cartões de crédito e débito através do Stripe, uma plataforma 100% segura.
+                    O pagamento é processado instantaneamente.
+                </p>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100 p-4">
+                <h5 class="fw-bold mb-3">
+                    <i class="bi bi-question-circle-fill text-primary me-2"></i>
+                    Posso cancelar quando quiser?
+                </h5>
+                <p class="text-muted mb-0">
+                    Sim! Pode cancelar a qualquer momento na área de gestão acima. O acesso Premium mantém-se até ao final do período já pago.
+                </p>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100 p-4">
+                <h5 class="fw-bold mb-3">
+                    <i class="bi bi-question-circle-fill text-primary me-2"></i>
+                    Oferecem reembolso?
+                </h5>
+                <p class="text-muted mb-0">
+                    Sim! Garantia de 14 dias. Se não ficar satisfeito, devolvemos 100% do valor.
+                </p>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100 p-4">
+                <h5 class="fw-bold mb-3">
+                    <i class="bi bi-question-circle-fill text-primary me-2"></i>
+                    Posso mudar de plano depois?
+                </h5>
+                <p class="text-muted mb-0">
+                    Sim! Pode fazer upgrade ou downgrade quando quiser. Basta assinar o novo plano e o valor é ajustado proporcionalmente.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal simples para NIF -->
+<div class="modal fade" id="nifModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-file-text me-2"></i>NIF para Fatura
+                </h5>
+            </div>
+            <div class="modal-body p-4">
+                <p class="mb-3">Por favor, indique o seu NIF para gerar a fatura:</p>
+                <div class="mb-3">
+                    <label for="nifInput" class="form-label fw-semibold">NIF</label>
+                    <input type="text" class="form-control form-control-lg" id="nifInput"
+                           placeholder="Digite seu NIF" value="@userNif">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="confirmNifBtn">Continuar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(stripeKey))
+{
+    <script>
+        let stripe = null;
+        let pendingPlanId = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                stripe = Stripe('@stripeKey');
+            } catch (error) {
+                console.error('Erro ao inicializar Stripe');
+            }
+
+            document.getElementById('confirmNifBtn').addEventListener('click', function() {
+                const nif = document.getElementById('nifInput').value.trim();
+
+                if (nif) {
+                    fetch('/Premium/SalvarNif', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                        },
+                        body: `nif=${encodeURIComponent(nif)}`
+                    }).catch(err => console.log('Erro ao salvar NIF:', err));
+                }
+
+                bootstrap.Modal.getInstance(document.getElementById('nifModal')).hide();
+
+                if (pendingPlanId) {
+                    proceedToCheckout(pendingPlanId);
+                    pendingPlanId = null;
+                }
+            });
+
+            document.getElementById('nifModal').addEventListener('hidden.bs.modal', function () {
+                if (pendingPlanId) {
+                    const button = document.querySelector(`button[onclick*="checkout('${pendingPlanId}')"]`);
+                    if (button) {
+                        button.disabled = false;
+                        button.innerHTML = '<i class="bi bi-lightning-charge me-2"></i>Assinar Agora';
+                    }
+                    pendingPlanId = null;
+                }
+            });
+        });
+
+        async function checkout(planId) {
+            const button = event.target.closest('button');
+
+            pendingPlanId = planId;
+
+            button.disabled = true;
+            button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Aguardando NIF...';
+
+            const nifModal = new bootstrap.Modal(document.getElementById('nifModal'));
+            nifModal.show();
+        }
+
+        async function proceedToCheckout(planId) {
+            try {
+                if (!stripe) throw new Error('Stripe não inicializado');
+
+                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+
+                const response = await fetch('/Premium/CriarSessaoCheckout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'RequestVerificationToken': token
+                    },
+                    body: `planoId=${planId}`
+                });
+
+                const data = await response.json();
+
+                if (data.error) throw new Error(data.error);
+
+                await stripe.redirectToCheckout({ sessionId: data.id });
+
+            } catch (error) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Erro',
+                    text: error.message
+                });
+
+                const button = document.querySelector(`button[onclick*="checkout('${planId}')"]`);
+                if (button) {
+                    button.disabled = false;
+                    button.innerHTML = '<i class="bi bi-lightning-charge me-2"></i>Assinar Agora';
+                }
+            }
+        }
+
+        function confirmCancel() {
+            Swal.fire({
+                title: 'Cancelar Renovação?',
+                text: 'A sua assinatura continuará ativa até ao final do período atual, mas não será renovada automaticamente.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Sim, cancelar',
+                cancelButtonText: 'Voltar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.fire({
+                        title: 'A processar...',
+                        text: 'A cancelar renovação automática',
+                        allowOutsideClick: false,
+                        didOpen: () => {
+                            Swal.showLoading();
+                        }
+                    });
+
+                    const form = document.getElementById('cancelForm');
+                    const formData = new FormData(form);
+
+                    fetch('/Premium/CancelarAssinatura', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Cancelado!',
+                                text: data.message,
+                                confirmButtonColor: '#3085d6'
+                            }).then(() => {
+                                location.reload();
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Erro',
+                                text: data.message,
+                                confirmButtonColor: '#3085d6'
+                            });
+                        }
+                    })
+                    .catch(error => {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Erro',
+                            text: 'Erro ao processar cancelamento',
+                            confirmButtonColor: '#3085d6'
+                        });
+                    });
+                }
+            });
+        }
+
+        function confirmReactivate() {
+            Swal.fire({
+                title: 'Reativar Assinatura?',
+                text: 'A sua assinatura será reativada e continuará a renovar automaticamente.',
+                icon: 'success',
+                showCancelButton: true,
+                confirmButtonColor: '#10b981',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Sim, reativar',
+                cancelButtonText: 'Voltar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.fire({
+                        title: 'A processar...',
+                        text: 'A reativar renovação automática',
+                        allowOutsideClick: false,
+                        didOpen: () => {
+                            Swal.showLoading();
+                        }
+                    });
+
+                    const form = document.getElementById('reactivateForm');
+                    const formData = new FormData(form);
+
+                    fetch('/Premium/ReativarAssinatura', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Reativado!',
+                                text: data.message,
+                                confirmButtonColor: '#10b981'
+                            }).then(() => {
+                                location.reload();
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Erro',
+                                text: data.message,
+                                confirmButtonColor: '#3085d6'
+                            });
+                        }
+                    })
+                    .catch(error => {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Erro',
+                            text: 'Erro ao processar reativação',
+                            confirmButtonColor: '#3085d6'
+                        });
+                    });
+                }
+            });
+        }
+    </script>
+}

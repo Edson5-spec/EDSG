@@ -1,0 +1,317 @@
+﻿@model EDSG.Controllers.SystemStatsViewModel
+@{
+    ViewData["Title"] = "Estatísticas do Sistema";
+}
+
+<div class="container-fluid">
+    <!-- Cabeçalho -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="h3 mb-2">
+                <i class="bi bi-graph-up text-info me-2"></i>Estatísticas do Sistema
+            </h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Dashboard</a></li>
+                    <li class="breadcrumb-item active">Estatísticas</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Linha 1: Cards principais -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-success h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50 mb-1">Receita Mensal</h6>
+                            <h2 class="mb-0 fw-bold">€ @Model.MonthlyRevenue.ToString("F2")</h2>
+                        </div>
+                        <i class="bi bi-currency-euro display-4 opacity-50"></i>
+                    </div>
+                </div>
+                <div class="card-footer bg-success bg-opacity-75 border-0">
+                    <small class="text-white">Receita total deste mês</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-info h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50 mb-1">Crescimento</h6>
+                            <h2 class="mb-0 fw-bold">@Model.MonthlyUserGrowth</h2>
+                        </div>
+                        <i class="bi bi-person-plus display-4 opacity-50"></i>
+                    </div>
+                </div>
+                <div class="card-footer bg-info bg-opacity-75 border-0">
+                    <small class="text-white">Novos utilizadores este mês</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-primary h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50 mb-1">Total Utilizadores</h6>
+                            <h2 class="mb-0 fw-bold">@Model.TotalUsers</h2>
+                        </div>
+                        <i class="bi bi-people display-4 opacity-50"></i>
+                    </div>
+                </div>
+                <div class="card-footer bg-primary bg-opacity-75 border-0">
+                    <small class="text-white">@Model.ActiveUsers ativos, @Model.Professionals profissionais</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-warning h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50 mb-1">Total Serviços</h6>
+                            <h2 class="mb-0 fw-bold">@Model.TotalServices</h2>
+                        </div>
+                        <i class="bi bi-briefcase display-4 opacity-50"></i>
+                    </div>
+                </div>
+                <div class="card-footer bg-warning bg-opacity-75 border-0">
+                    <small class="text-white">@Model.ServicesThisMonth este mês</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Linha 2: Cards secundários -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Utilizadores Ativos</h6>
+                    <div class="d-flex align-items-center">
+                        <h3 class="mb-0 fw-bold">@Model.ActiveUsers</h3>
+                        <span class="ms-2 badge bg-success">
+                            @(Model.TotalUsers > 0 ? ((double)Model.ActiveUsers / Model.TotalUsers * 100).ToString("F1") : "0")%
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Utilizadores Premium</h6>
+                    <div class="d-flex align-items-center">
+                        <h3 class="mb-0 fw-bold">@Model.PremiumUsers</h3>
+                        <span class="ms-2 badge bg-warning text-dark">
+                            @(Model.TotalUsers > 0 ? ((double)Model.PremiumUsers / Model.TotalUsers * 100).ToString("F1") : "0")%
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Profissionais</h6>
+                    <div class="d-flex align-items-center">
+                        <h3 class="mb-0 fw-bold">@Model.Professionals</h3>
+                        <span class="ms-2 badge bg-info">
+                            @(Model.TotalUsers > 0 ? ((double)Model.Professionals / Model.TotalUsers * 100).ToString("F1") : "0")%
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Serviços este Mês</h6>
+                    <div class="d-flex align-items-center">
+                        <h3 class="mb-0 fw-bold">@Model.ServicesThisMonth</h3>
+                        <span class="ms-2 badge bg-primary">
+                            @(Model.TotalServices > 0 ? ((double)Model.ServicesThisMonth / Model.TotalServices * 100).ToString("F1") : "0")%
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Linha 3: Cards financeiros e avaliações -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Receita Total</h6>
+                    <h3 class="mb-0 fw-bold text-success">€ @Model.TotalRevenue.ToString("F2")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Preço Médio por Serviço</h6>
+                    <h3 class="mb-0 fw-bold text-primary">€ @Model.AverageServicePrice.ToString("F2")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Avaliação Média</h6>
+                    <div class="d-flex align-items-center">
+                        <h3 class="mb-0 fw-bold text-warning">@Model.AverageRating.ToString("F1")</h3>
+                        <span class="ms-2">/ 5.0</span>
+                        <span class="ms-auto text-muted small">(@Model.TotalRatings avaliações)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Linha 4: Serviços Profissionais e Portfólio -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Serviços Profissionais</h6>
+                    <h3 class="mb-0 fw-bold">@Model.TotalServicosProfissionais</h3>
+                    <small class="text-muted">@Model.ServicosProfissionaisAtivos ativos</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Serviços Ativos</h6>
+                    <div class="d-flex align-items-center">
+                        <h3 class="mb-0 fw-bold text-success">@Model.ServicosProfissionaisAtivos</h3>
+                        <span class="ms-2 badge bg-success">
+                            @(Model.TotalServicosProfissionais > 0 ? ((double)Model.ServicosProfissionaisAtivos / Model.TotalServicosProfissionais * 100).ToString("F1") : "0")%
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Itens de Portfólio</h6>
+                    <h3 class="mb-0 fw-bold">@Model.TotalPortfolioItems</h3>
+                    <small class="text-muted">@Model.ActivePortfolioItems ativos</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Portfólio Ativo</h6>
+                    <div class="d-flex align-items-center">
+                        <h3 class="mb-0 fw-bold text-info">@Model.ActivePortfolioItems</h3>
+                        <span class="ms-2 badge bg-info">
+                            @(Model.TotalPortfolioItems > 0 ? ((double)Model.ActivePortfolioItems / Model.TotalPortfolioItems * 100).ToString("F1") : "0")%
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Linha 5: Tabelas de distribuição por categoria -->
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-pie-chart me-2 text-primary"></i>Profissionais por Categoria</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.CategoryStats != null && Model.CategoryStats.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Categoria</th>
+                                        <th class="text-end">Nº Profissionais</th>
+                                        <th class="text-end">Preço Médio (hora)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var cat in Model.CategoryStats)
+                                    {
+                                        <tr>
+                                            <td>@cat.Category</td>
+                                            <td class="text-end fw-bold">@cat.Count</td>
+                                            <td class="text-end">€ @cat.AveragePrice.ToString("F2")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted text-center py-4">Sem dados de categorias disponíveis.</p>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart me-2 text-success"></i>Serviços por Categoria</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.ServicosProfissionaisPorCategoria != null && Model.ServicosProfissionaisPorCategoria.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Categoria</th>
+                                        <th class="text-end">Nº Serviços</th>
+                                        <th class="text-end">Preço Médio</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var cat in Model.ServicosProfissionaisPorCategoria)
+                                    {
+                                        <tr>
+                                            <td>@cat.Category</td>
+                                            <td class="text-end fw-bold">@cat.Count</td>
+                                            <td class="text-end">€ @cat.AveragePrice.ToString("F2")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted text-center py-4">Sem dados de serviços por categoria disponíveis.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rodapé -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="alert alert-light text-center border">
+                <i class="bi bi-clock me-2"></i>
+                Estatísticas atualizadas em: @DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss")
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://use.fontawesome.com/releases/v6.5.1/js/all.js"></script>
+}

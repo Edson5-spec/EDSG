@@ -1,0 +1,1288 @@
+﻿@using Microsoft.AspNetCore.Identity
+@using EDSG.Models
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Http.Extensions
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+@{
+    var user = await UserManager.GetUserAsync(User);
+    var currentCulture = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isPortuguese = currentCulture.StartsWith("pt");
+    var modo = HttpContextAccessor.HttpContext?.Session.GetString("DashboardMode") ?? "Cliente";
+    var isProfissional = modo == "Profissional";
+    var unreadCount = 0;
+
+    if (User.Identity.IsAuthenticated) {
+        var userId = UserManager.GetUserId(User);
+        // A contagem será carregada via JavaScript
+    }
+    
+    // Metadados SEO
+    var seoTitle = ViewData["Title"]?.ToString() ?? "EDSG - Encontre Profissionais Qualificados";
+    var seoDescription = ViewData["Description"]?.ToString() ?? "Plataforma que conecta clientes com profissionais qualificados em diversas áreas.";
+    var seoKeywords = ViewData["Keywords"]?.ToString() ?? "serviços, profissionais, freelancers, EDSG, contratação";
+    
+    // Variáveis para controle de rotas ativas
+    var currentAction = ViewContext.RouteData.Values["Action"]?.ToString();
+    var currentController = ViewContext.RouteData.Values["Controller"]?.ToString();
+}
+
+<!DOCTYPE html>
+<html lang="@currentCulture" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    <!-- SEO Meta Tags -->
+    <title>@seoTitle</title>
+    <meta name="description" content="@seoDescription">
+    <meta name="keywords" content="@seoKeywords">
+    <meta name="author" content="EDSG">
+    <meta property="og:title" content="@ViewData["Title"] - EDSG">
+    <meta property="og:description" content="@seoDescription">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="@Context.Request.GetDisplayUrl()">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="@Context.Request.GetDisplayUrl()">
+    
+    <!-- Security Headers -->
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta http-equiv="X-Frame-Options" content="DENY">
+    <meta http-equiv="X-XSS-Protection" content="1; mode=block">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#1e293b" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="EDSG">
+    <link rel="apple-touch-icon" href="~/icon-192x192.png">
+
+    <!-- Preconnect and Preload -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" as="style">
+
+    <!-- Google Fonts - Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" id="main-stylesheet">
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="~/manifest.json" />
+
+    <!-- FAVICON -->
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+
+    <link rel="stylesheet" href="~/css/mensagens.css" asp-append-version="true" />
+    
+    
+    @await RenderSectionAsync("Styles", required: false)
+    
+    <!-- Tema otimizado -->
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+            if (theme === 'dark' || (!theme && prefersDark)) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+    
+    <style>
+    /* ========== VARIÁVEIS CSS - DESIGN SYSTEM UNIFICADO ========== */
+    :root {
+        /* Cores Light Theme (Padrão) */
+        --color-bg-primary: #ffffff;
+        --color-bg-secondary: #f9fafb;
+        --color-bg-tertiary: #f3f4f6;
+        --color-bg-surface: #ffffff;
+        --color-bg-surface-hover: #f3f4f6;
+        --color-bg-inverse: #1f2937;
+        --color-bg-input: #ffffff;
+        --color-bg-input-hover: #f9fafb;
+        --color-bg-dropdown: #ffffff;
+        --color-bg-modal: #ffffff;
+        
+        /* Texto com contraste otimizado */
+        --color-text-primary: #111827;
+        --color-text-secondary: #4b5563;
+        --color-text-tertiary: #6b7280;
+        --color-text-inverse: #ffffff;
+        --color-text-on-primary: #ffffff;
+        
+        /* Bordas */
+        --color-border: #e5e7eb;
+        --color-border-light: #f3f4f6;
+        --color-border-dark: #d1d5db;
+        --color-border-input: #d1d5db;
+        --color-border-input-focus: #2563eb;
+        
+        /* Cores principais */
+        --color-primary: #2563eb;
+        --color-primary-light: #3b82f6;
+        --color-primary-dark: #1d4ed8;
+        --color-primary-rgb: 37, 99, 235;
+        
+        /* Cores de estado */
+        --color-success: #10b981;
+        --color-success-light: #d1fae5;
+        --color-success-dark: #059669;
+        --color-warning: #f59e0b;
+        --color-warning-light: #fef3c7;
+        --color-warning-dark: #d97706;
+        --color-danger: #ef4444;
+        --color-danger-light: #fee2e2;
+        --color-danger-dark: #dc2626;
+        --color-info: #06b6d4;
+        --color-info-light: #dbeafe;
+        --color-info-dark: #0284c7;
+        
+        /* Sombras */
+        --color-shadow: rgba(0, 0, 0, 0.05);
+        --color-shadow-dark: rgba(0, 0, 0, 0.1);
+        --color-shadow-input: rgba(0, 0, 0, 0.05);
+        
+        /* Fontes */
+        --font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        --font-family-heading: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        
+        /* Border radius */
+        --border-radius-sm: 6px;
+        --border-radius: 8px;
+        --border-radius-lg: 12px;
+        --border-radius-xl: 16px;
+        --border-radius-2xl: 20px;
+        --border-radius-circle: 50%;
+        
+        /* Shadows */
+        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+        --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+        --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+        --shadow-xl: 0 12px 36px rgba(0, 0, 0, 0.15);
+        
+        /* Transições */
+        --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+        --transition: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+        --transition-slow: 350ms cubic-bezier(0.4, 0, 0.2, 1);
+        
+        /* Dimensões */
+        --header-height: 68px;
+        --sidebar-width: 280px;
+        --max-content-width: 1400px;
+        
+        /* Gradientes */
+        --gradient-primary: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+        --gradient-success: linear-gradient(135deg, var(--color-success) 0%, var(--color-success-dark) 100%);
+        --gradient-danger: linear-gradient(135deg, var(--color-danger) 0%, var(--color-danger-dark) 100%);
+    }
+
+    /* ========== DARK THEME - TODOS OS ELEMENTOS ADAPTADOS ========== */
+    [data-theme="dark"] {
+        /* Fundos */
+        --color-bg-primary: #0f172a;
+        --color-bg-secondary: #1e293b;
+        --color-bg-tertiary: #334155;
+        --color-bg-surface: #1e293b;
+        --color-bg-surface-hover: #2d3a4f;
+        --color-bg-inverse: #0f172a;
+        --color-bg-input: #1e293b;
+        --color-bg-input-hover: #2d3a4f;
+        --color-bg-dropdown: #1e293b;
+        --color-bg-modal: #1e293b;
+        
+        /* Texto - MAIS CLARO para melhor contraste */
+        --color-text-primary: #f3f4f6;
+        --color-text-secondary: #e5e7eb;
+        --color-text-tertiary: #9ca3af;
+        --color-text-inverse: #ffffff;
+        --color-text-on-primary: #ffffff;
+        
+        /* Bordas - MAIS VISÍVEIS */
+        --color-border: #4b5563;
+        --color-border-light: #374151;
+        --color-border-dark: #6b7280;
+        --color-border-input: #4b5563;
+        --color-border-input-focus: #60a5fa;
+        
+        /* Cores principais - MAIS VIBRANTES no escuro */
+        --color-primary: #60a5fa;
+        --color-primary-light: #93c5fd;
+        --color-primary-dark: #3b82f6;
+        --color-primary-rgb: 96, 165, 250;
+        
+        /* Cores de estado adaptadas */
+        --color-success: #34d399;
+        --color-success-light: #064e3b;
+        --color-warning: #fbbf24;
+        --color-warning-light: #78350f;
+        --color-danger: #f87171;
+        --color-danger-light: #7f1d1d;
+        --color-info: #22d3ee;
+        --color-info-light: #1e3a8a;
+        
+        /* Sombras - MAIS FORTES no escuro */
+        --color-shadow: rgba(0, 0, 0, 0.3);
+        --color-shadow-dark: rgba(0, 0, 0, 0.4);
+        --color-shadow-input: rgba(0, 0, 0, 0.3);
+        
+        /* Gradientes adaptados */
+        --gradient-primary: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+        --gradient-success: linear-gradient(135deg, var(--color-success) 0%, #10b981 100%);
+        --gradient-danger: linear-gradient(135deg, var(--color-danger) 0%, #ef4444 100%);
+    }
+
+    /* ========== RESET E BASE STYLES ========== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html {
+        scroll-behavior: smooth;
+        font-size: 16px;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+        font-family: var(--font-family-base);
+        font-weight: 400;
+        line-height: 1.6;
+        color: var(--color-text-primary);
+        background-color: var(--color-bg-primary);
+        min-height: 100vh;
+        padding-top: var(--header-height);
+        transition: background-color var(--transition), color var(--transition);
+        overflow-x: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* ========== TYPOGRAPHY ========== */
+    h1, h2, h3, h4, h5, h6 {
+        font-family: var(--font-family-heading);
+        font-weight: 600;
+        line-height: 1.3;
+        color: var(--color-text-primary);
+        margin-bottom: 1.25rem;
+        letter-spacing: -0.01em;
+    }
+    h1 { font-size: 2.5rem; font-weight: 700; letter-spacing: -0.02em; }
+    h2 { font-size: 2rem; }
+    h3 { font-size: 1.5rem; }
+    h4 { font-size: 1.25rem; }
+    h5 { font-size: 1.1rem; }
+    h6 { font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    p { margin-bottom: 1rem; color: var(--color-text-secondary); line-height: 1.7; }
+    strong, b { color: var(--color-text-primary); font-weight: 600; }
+    a { color: var(--color-primary); text-decoration: none; transition: all var(--transition-fast); font-weight: 500; }
+    a:hover { color: var(--color-primary-dark); text-decoration: underline; }
+
+    .text-gradient {
+        background: var(--gradient-primary);
+        -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+
+    /* ========== LAYOUT ========== */
+    .container { width: 100%; max-width: var(--max-content-width); margin: 0 auto; padding: 0 2rem; }
+    .container-fluid { width: 100%; padding: 0 2rem; }
+    .content-wrapper { animation: fadeIn 0.4s ease-out; max-width: var(--max-content-width); margin: 0 auto; width: 100%; padding: 0 2rem; }
+    @@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ========== HEADER / NAVBAR (MANTIDA ESCURA) ========== */
+    .navbar {
+        position: fixed; top: 0; left: 0; right: 0; height: var(--header-height);
+        background: var(--color-bg-inverse) !important;
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        z-index: 1100;
+        box-shadow: var(--shadow-md);
+        transition: all var(--transition);
+    }
+    .navbar-content { display: flex; align-items: center; justify-content: space-between; height: 100%; width: 100%; gap: 1rem; }
+
+    /* Logo */
+    .logo-container { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; font-weight: 700; font-size: 1.6rem; color: var(--color-text-inverse); padding: 0.5rem 0; flex-shrink: 0; }
+    .logo-icon { color: var(--color-primary-light); font-size: 1.85rem; transition: transform var(--transition); }
+    .logo-container:hover .logo-icon { transform: rotate(10deg) scale(1.1); }
+
+    /* Hamburguer Menu */
+    .hamburger-menu { display: flex; flex-direction: column; justify-content: space-between; width: 26px; height: 20px; cursor: pointer; padding: 3px; background: none; border: none; outline: none; flex-shrink: 0; }
+    .hamburger-menu:focus-visible { outline: 2px solid var(--color-primary-light); outline-offset: 2px; border-radius: 2px; }
+    .hamburger-line { width: 100%; height: 2.5px; background: var(--color-text-inverse); border-radius: 3px; transition: all var(--transition); }
+    .hamburger-menu:hover .hamburger-line { background: var(--color-primary-light); }
+
+    /* Main Navigation */
+    .main-nav { display: flex; align-items: center; gap: 0.5rem; margin: 0 0.5rem; flex-shrink: 0; }
+    .nav-link { color: var(--color-text-inverse) !important; font-size: 0.9rem; font-weight: 500; padding: 0.5rem 0.75rem !important; border-radius: var(--border-radius); transition: all var(--transition-fast); opacity: 0.9; white-space: nowrap; }
+    .nav-link:hover { background: rgba(255, 255, 255, 0.12); opacity: 1; transform: translateY(-1px); }
+    .nav-link.active { background: rgba(255, 255, 255, 0.15); opacity: 1; font-weight: 600; }
+    .nav-link.active::after { content: ''; position: absolute; bottom: -1px; left: 0.75rem; right: 0.75rem; height: 2.5px; background: var(--color-primary-light); border-radius: 2px; }
+
+    /* Search Bar - USA VARIÁVEIS */
+    .search-container { flex: 1 1 auto; min-width: 320px; max-width: 480px; margin: 0 1rem; position: relative; flex-shrink: 1; }
+    .search-bar {
+        width: 100%; padding: 0.75rem 1.5rem;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1.5px solid rgba(255, 255, 255, 0.2);
+        border-radius: var(--border-radius);
+        color: var(--color-text-inverse);
+        font-size: 0.95rem;
+        transition: all var(--transition);
+        outline: none;
+        min-height: 44px;
+        backdrop-filter: blur(10px);
+    }
+    [data-theme="light"] .search-bar {
+        background: var(--color-bg-input) !important;
+        border: 1.5px solid var(--color-border-input) !important;
+        color: var(--color-text-primary) !important;
+        box-shadow: var(--shadow-sm);
+    }
+    [data-theme="light"] .search-bar:focus {
+        border-color: var(--color-border-input-focus) !important;
+        box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.15) !important;
+    }
+    .search-bar:hover { background: rgba(255, 255, 255, 0.15); border-color: rgba(255, 255, 255, 0.3); }
+    .search-bar:focus { background: rgba(255, 255, 255, 0.18); border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.25); }
+    .search-bar::placeholder { color: rgba(255, 255, 255, 0.7); }
+    [data-theme="light"] .search-bar::placeholder { color: var(--color-text-tertiary) !important; opacity: 0.8; }
+
+    /* User Menu */
+    .user-menu { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
+
+    /* Theme Toggle Button */
+    .theme-toggle-btn {
+        display: flex; align-items: center; justify-content: center; width: 36px; height: 36px;
+        border-radius: var(--border-radius); background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.2); color: var(--color-text-inverse);
+        cursor: pointer; transition: all var(--transition); position: relative; overflow: hidden; flex-shrink: 0;
+    }
+    .theme-toggle-btn:hover { background: rgba(255, 255, 255, 0.2); transform: rotate(15deg) scale(1.05); }
+    .theme-toggle-btn:focus-visible { outline: 2px solid var(--color-primary-light); outline-offset: 2px; }
+    .theme-toggle-btn i { font-size: 1.1rem; transition: transform var(--transition); }
+
+    /* User Profile Link */
+    .user-profile-link { display: flex; align-items: center; gap: 0.625rem; padding: 0.375rem 0.75rem; border-radius: var(--border-radius); text-decoration: none; transition: all var(--transition-fast); position: relative; flex-shrink: 0; }
+    .user-profile-link:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-1px); }
+    .user-avatar { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--gradient-primary); color: white; font-weight: 600; font-size: 0.875rem; border: 2px solid rgba(255, 255, 255, 0.2); flex-shrink: 0; }
+    .user-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .user-name { color: var(--color-text-inverse); font-size: 0.9rem; font-weight: 500; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .message-badge { position: absolute; top: -4px; right: -4px; background: var(--color-danger); color: white; font-size: 0.7rem; font-weight: 600; padding: 0.2rem 0.45rem; border-radius: 12px; min-width: 20px; text-align: center; border: 2px solid var(--color-bg-inverse); display: none; }
+
+    /* ========== SIDEBAR - CORRIGIDA ========== */
+    .github-sidebar {
+        position: fixed; top: var(--header-height); left: 0; width: var(--sidebar-width);
+        height: calc(100vh - var(--header-height)); background: var(--color-bg-surface);
+        border-right: 1px solid var(--color-border); z-index: 1000;
+        transform: translateX(-100%); transition: transform var(--transition) cubic-bezier(0.4, 0, 0.2, 1);
+        overflow-y: auto; padding: 1.5rem 0; box-shadow: 3px 0 20px var(--color-shadow-dark);
+    }
+    .github-sidebar.active { transform: translateX(0); }
+    .sidebar-overlay { position: fixed; top: var(--header-height); left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); z-index: 999; display: none; backdrop-filter: blur(4px); }
+    .sidebar-overlay.active { display: block; }
+    .sidebar-section { padding: 0 1.5rem; margin-bottom: 1.75rem; }
+    .sidebar-title { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-tertiary); margin-bottom: 0.875rem; padding-left: 0.75rem; }
+    .sidebar-item {
+        display: flex; align-items: center; padding: 0.75rem 1rem; margin: 0.125rem 0;
+        border-radius: var(--border-radius); color: var(--color-text-primary);
+        text-decoration: none; font-size: 0.95rem; font-weight: 400;
+        transition: all var(--transition-fast); cursor: pointer; position: relative;
+        border: none; background: none; width: 100%; text-align: left;
+    }
+    .sidebar-item:hover { background: var(--color-bg-surface-hover); color: var(--color-text-primary); transform: translateX(4px); }
+    .sidebar-item:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+    .sidebar-item.active { background: var(--gradient-primary); color: white; font-weight: 500; box-shadow: var(--shadow-sm); }
+    .sidebar-item i { width: 22px; margin-right: 0.875rem; font-size: 1.1rem; opacity: 0.8; transition: transform var(--transition-fast); }
+    .sidebar-item:hover i { transform: scale(1.1); }
+    .sidebar-item.active i { opacity: 1; }
+    .sidebar-badge { margin-left: auto; background: var(--color-primary); color: white; font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.5rem; border-radius: 12px; display: none; }
+
+    /* ========== MAIN CONTENT ========== */
+    main { min-height: calc(100vh - var(--header-height)); padding: 1.5rem 0; transition: margin-left var(--transition); position: relative; width: 100%; flex: 1; }
+    .github-sidebar.active + main { margin-left: var(--sidebar-width); }
+
+    /* ========== ALERTS - CORRIGIDOS ========== */
+    .alert {
+        border-radius: var(--border-radius-lg); border: none; padding: 1.25rem 1.5rem;
+        margin-bottom: 1.75rem; box-shadow: var(--shadow);
+        display: flex; align-items: flex-start; gap: 0.875rem;
+        animation: slideDown 0.4s ease;
+    }
+    @@keyframes slideDown { from { opacity: 0; transform: translateY(-15px); } to { opacity: 1; transform: translateY(0); } }
+    .alert i { font-size: 1.35rem; flex-shrink: 0; margin-top: 0.125rem; }
+    .alert-success { background: var(--color-success-light); border-left: 4px solid var(--color-success); color: var(--color-success-dark); }
+    .alert-danger { background: var(--color-danger-light); border-left: 4px solid var(--color-danger); color: var(--color-danger-dark); }
+    .alert-warning { background: var(--color-warning-light); border-left: 4px solid var(--color-warning); color: var(--color-warning-dark); }
+    .alert-info { background: var(--color-info-light); border-left: 4px solid var(--color-info); color: var(--color-info-dark); }
+
+    /* ========== CARDS - CORRIGIDOS ========== */
+    .card {
+        border: 1px solid var(--color-border); border-radius: var(--border-radius-lg);
+        background: var(--color-bg-surface); box-shadow: var(--shadow);
+        transition: all var(--transition); overflow: hidden; margin-bottom: 1.75rem;
+        width: 100%; position: relative;
+    }
+    .card:hover { box-shadow: var(--shadow-lg); transform: translateY(-5px); border-color: var(--color-primary-light); }
+    .card-header {
+        padding: 1.25rem 1.75rem; background: var(--color-bg-secondary);
+        border-bottom: 1px solid var(--color-border); font-weight: 600;
+        color: var(--color-text-primary); font-size: 1.15rem;
+    }
+    .card-body { padding: 1.75rem; color: var(--color-text-secondary); }
+    .card-body p { color: var(--color-text-secondary); }
+    .card-footer {
+        padding: 1.25rem 1.75rem; background: var(--color-bg-secondary);
+        border-top: 1px solid var(--color-border);
+    }
+
+    /* ========== BUTTONS - CORRIGIDOS ========== */
+    .btn {
+        font-family: var(--font-family-base); font-weight: 500; font-size: 0.95rem;
+        padding: 0.75rem 1.5rem; border-radius: var(--border-radius);
+        border: 1px solid transparent; transition: all var(--transition);
+        cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+        gap: 0.625rem; position: relative; overflow: hidden; letter-spacing: 0.01em;
+    }
+    .btn-primary {
+        background: var(--gradient-primary); color: var(--color-text-on-primary);
+        border: none; box-shadow: var(--shadow-sm);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .btn-outline-primary {
+        background: transparent; color: var(--color-primary);
+        border: 2px solid var(--color-primary);
+    }
+    .btn-outline-primary:hover {
+        background: var(--color-primary); color: white;
+        transform: translateY(-2px); box-shadow: var(--shadow);
+    }
+    .btn-secondary {
+        background: var(--color-bg-tertiary); color: var(--color-text-primary);
+        border: 1px solid var(--color-border);
+    }
+    .btn-secondary:hover {
+        background: var(--color-bg-surface-hover); border-color: var(--color-border-dark);
+        transform: translateY(-2px); box-shadow: var(--shadow);
+    }
+    .btn-sm { padding: 0.5rem 1rem; font-size: 0.875rem; }
+    .btn-lg { padding: 1rem 2rem; font-size: 1.1rem; font-weight: 600; }
+
+    /* ========== FORMULÁRIOS - CORRIGIDOS (CRÍTICO) ========== */
+    .form-control, .form-select, input[type="text"], input[type="email"], 
+    input[type="password"], input[type="search"], input[type="number"],
+    input[type="tel"], input[type="url"], textarea, select {
+        background: var(--color-bg-input) !important;
+        border: 1.5px solid var(--color-border-input) !important;
+        border-radius: var(--border-radius) !important;
+        color: var(--color-text-primary) !important;
+        padding: 0.875rem 1.25rem !important;
+        font-size: 1rem !important;
+        transition: all var(--transition) !important;
+        width: 100%;
+        box-shadow: var(--shadow-sm);
+    }
+    .form-control:hover, input:hover, textarea:hover, select:hover {
+        background: var(--color-bg-input-hover) !important;
+        border-color: var(--color-primary-light) !important;
+        box-shadow: var(--shadow) !important;
+    }
+    .form-control:focus, input:focus, textarea:focus, select:focus {
+        background: var(--color-bg-input) !important;
+        border-color: var(--color-border-input-focus) !important;
+        box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.15) !important;
+        color: var(--color-text-primary) !important;
+        outline: none !important;
+    }
+    .form-control::placeholder, input::placeholder, textarea::placeholder {
+        color: var(--color-text-tertiary) !important;
+        opacity: 0.7;
+    }
+    .form-label {
+        color: var(--color-text-primary);
+        font-weight: 600;
+        margin-bottom: 0.75rem;
+        font-size: 1rem;
+        display: block;
+    }
+    .form-text {
+        color: var(--color-text-tertiary);
+        font-size: 0.9rem;
+        margin-top: 0.375rem;
+    }
+    .input-group-text {
+        background: var(--color-bg-tertiary);
+        border: 1.5px solid var(--color-border-input);
+        color: var(--color-text-primary);
+        border-radius: var(--border-radius);
+    }
+
+    /* ========== DROPDOWNS E MODAIS - CORRIGIDOS ========== */
+    .dropdown-menu {
+        background: var(--color-bg-dropdown);
+        border: 1px solid var(--color-border);
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow-lg);
+        padding: 0.5rem 0;
+    }
+    .dropdown-item {
+        color: var(--color-text-primary);
+        padding: 0.625rem 1.25rem;
+        transition: all var(--transition-fast);
+    }
+    .dropdown-item:hover {
+        background: var(--color-bg-surface-hover);
+        color: var(--color-text-primary);
+    }
+    .dropdown-item.active {
+        background: var(--color-primary);
+        color: white;
+    }
+    .dropdown-divider {
+        border-top: 1px solid var(--color-border);
+    }
+
+    .modal-content {
+        background: var(--color-bg-modal);
+        border: 1px solid var(--color-border);
+        border-radius: var(--border-radius-lg);
+        box-shadow: var(--shadow-xl);
+    }
+    .modal-header {
+        border-bottom: 1px solid var(--color-border);
+        padding: 1.25rem 1.5rem;
+    }
+    .modal-header .modal-title {
+        color: var(--color-text-primary);
+        font-weight: 600;
+    }
+    .modal-header .btn-close {
+        filter: var(--btn-close-filter, none);
+    }
+    .modal-body {
+        padding: 1.5rem;
+        color: var(--color-text-secondary);
+    }
+    .modal-footer {
+        border-top: 1px solid var(--color-border);
+        padding: 1.25rem 1.5rem;
+    }
+
+    /* Ajuste do filtro do btn-close para dark mode */
+    [data-theme="dark"] .btn-close {
+        filter: invert(1) grayscale(100%) brightness(200%);
+    }
+
+    /* ========== BADGES - CORRIGIDOS ========== */
+    .badge {
+        font-family: var(--font-family-base); font-weight: 600; font-size: 0.8rem;
+        padding: 0.375rem 0.75rem; border-radius: 20px;
+        display: inline-flex; align-items: center; gap: 0.375rem;
+        line-height: 1; letter-spacing: 0.01em; box-shadow: var(--shadow-sm);
+    }
+    .badge-primary { background: var(--gradient-primary); color: white; }
+    .badge-success { background: var(--gradient-success); color: white; }
+    .badge-warning { background: var(--color-warning); color: #1f2937; }
+    .badge-danger { background: var(--gradient-danger); color: white; }
+    .badge-info { background: linear-gradient(135deg, var(--color-info), var(--color-info-dark)); color: white; }
+
+    .badge-estado { font-size: 0.75rem; font-weight: 600; padding: 0.375rem 1rem; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.03em; }
+    .badge-pendente { background: var(--color-warning); color: #1f2937; }
+    .badge-aceite { background: var(--color-primary); color: white; }
+    .badge-emprogresso { background: var(--color-info); color: white; }
+    .badge-concluido { background: var(--gradient-success); color: white; }
+    .badge-cancelado { background: var(--gradient-danger); color: white; }
+
+    /* ========== FOOTER ========== */
+    .site-footer {
+        background: var(--color-bg-inverse);
+        color: var(--color-text-inverse);
+        padding: 1.5rem 0;
+        margin-top: auto;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .footer-container { max-width: var(--max-content-width); margin: 0 auto; padding: 0 2rem; }
+    .footer-content { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.25rem; }
+    .footer-logo { display: flex; align-items: center; gap: 0.5rem; color: white; font-size: 1.25rem; font-weight: 700; text-decoration: none; margin-bottom: 0.5rem; transition: transform var(--transition); }
+    .footer-logo:hover { color: var(--color-primary-light); transform: translateY(-2px); }
+    .footer-description { color: rgba(255, 255, 255, 0.8); font-size: 0.95rem; max-width: 500px; line-height: 1.6; margin-bottom: 1rem; }
+    .footer-links { display: flex; gap: 1.5rem; margin-bottom: 1.25rem; flex-wrap: wrap; justify-content: center; }
+    .footer-links a { color: rgba(255, 255, 255, 0.8); text-decoration: none; font-size: 0.9rem; transition: all var(--transition-fast); padding: 0.25rem 0; position: relative; }
+    .footer-links a:hover { color: var(--color-primary-light); }
+    .footer-links a::after { content: ''; position: absolute; bottom: -2px; left: 0; width: 0; height: 2px; background: var(--color-primary-light); transition: width var(--transition); }
+    .footer-links a:hover::after { width: 100%; }
+    .footer-bottom { border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 1.25rem; margin-top: 1.25rem; width: 100%; }
+    .footer-bottom p { color: rgba(255, 255, 255, 0.6); font-size: 0.85rem; margin-bottom: 0.25rem; }
+
+    /* ========== COMPONENTES ESPECÍFICOS DAS IMAGENS ========== */
+    
+    /* Cards de serviços/profissionais */
+    .service-card, .professional-card {
+        background: var(--color-bg-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--border-radius-lg);
+        padding: 1.5rem;
+        transition: all var(--transition);
+    }
+    .service-card:hover, .professional-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-lg);
+        border-color: var(--color-primary-light);
+    }
+
+    /* Grid de portfólio */
+    .portfolio-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 1.5rem;
+    }
+    .portfolio-item {
+        background: var(--color-bg-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--border-radius-lg);
+        overflow: hidden;
+        transition: all var(--transition);
+    }
+    .portfolio-item:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-lg);
+        border-color: var(--color-primary-light);
+    }
+    .portfolio-item img, .portfolio-item video {
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+        border-bottom: 1px solid var(--color-border);
+    }
+    .portfolio-item-content {
+        padding: 1.25rem;
+    }
+
+    /* Filtros de categoria */
+    .category-filters {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.5rem;
+    }
+    .category-filter {
+        background: var(--color-bg-tertiary);
+        border: 1px solid var(--color-border);
+        border-radius: var(--border-radius);
+        padding: 0.5rem 1rem;
+        color: var(--color-text-primary);
+        cursor: pointer;
+        transition: all var(--transition-fast);
+    }
+    .category-filter:hover {
+        background: var(--color-bg-surface-hover);
+        border-color: var(--color-primary-light);
+    }
+    .category-filter.active {
+        background: var(--gradient-primary);
+        color: white;
+        border-color: transparent;
+    }
+
+    /* ========== RESPONSIVIDADE ========== */
+    @@media (max-width: 1400px) { .container, .container-fluid, .content-wrapper { padding: 0 1.75rem; } }
+    @@media (max-width: 1200px) { 
+        :root { --max-content-width: 100%; } 
+        .container, .container-fluid, .content-wrapper { padding: 0 1.5rem; } 
+        h1 { font-size: 2rem; } 
+        h2 { font-size: 1.75rem; } 
+    }
+    @@media (max-width: 992px) {
+        .main-nav { display: none !important; }
+        .search-container { display: none; }
+        .github-sidebar.active + main { margin-left: 0; }
+        .content-wrapper { padding: 1rem; }
+        main { padding: 1rem 0; }
+        .container, .container-fluid { padding: 0 1.25rem; }
+        .footer-container { padding: 0 1.25rem; }
+        .portfolio-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @@media (max-width: 768px) {
+        .container, .container-fluid { padding: 0 1rem; }
+        .footer-container { padding: 0 1rem; }
+        .footer-links { gap: 0.75rem; }
+        .footer-links a { font-size: 0.75rem; }
+        h1 { font-size: 1.75rem; }
+        h2 { font-size: 1.5rem; }
+        h3 { font-size: 1.25rem; }
+        main { padding: 1rem 0; }
+        .portfolio-grid { grid-template-columns: 1fr; }
+    }
+    @@media (max-width: 576px) {
+        html { font-size: 14px; }
+        .user-name { display: none; }
+        .container, .container-fluid { padding: 0 0.75rem; }
+        .footer-container { padding: 0 0.75rem; }
+        .footer-links { flex-direction: column; gap: 0.5rem; }
+        .content-wrapper { padding: 0 0.75rem; }
+    }
+
+    /* ========== UTILITY CLASSES & ACESSIBILIDADE ========== */
+    .visually-hidden-focusable:not(:focus) {
+        position: absolute !important; width: 1px !important; height: 1px !important;
+        padding: 0 !important; margin: -1px !important; overflow: hidden !important;
+        clip: rect(0,0,0,0) !important; white-space: nowrap !important; border: 0 !important;
+    }
+    .visually-hidden-focusable:focus {
+        position: fixed; top: 10px; left: 10px; z-index: 9999;
+        background: var(--color-primary); color: white; padding: 10px 15px;
+        border-radius: var(--border-radius); text-decoration: none; font-weight: 600;
+        box-shadow: var(--shadow-lg);
+    }
+    :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: var(--border-radius-sm); }
+    ::selection { background: rgba(var(--color-primary-rgb), 0.2); color: var(--color-text-primary); }
+
+    @@media (min-width: 993px) {
+        .main-nav { display: flex !important; }
+        .search-container { display: block !important; }
+    }
+</style>
+</head>
+<body>
+    <!-- Skip Link para acessibilidade -->
+    <a href="#main-content" class="visually-hidden-focusable">
+        @(isPortuguese ? "Pular para o conteúdo principal" : "Skip to main content")
+    </a>
+
+    <!-- Sidebar Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- GitHub-like Sidebar -->
+    <aside class="github-sidebar" id="githubSidebar">
+        @if (User.Identity.IsAuthenticated && user != null)
+        {
+            <!-- User Profile -->
+            <div class="sidebar-section">
+                <div class="d-flex align-items-center mb-3 px-3">
+                    <div class="user-avatar me-3">
+                        @if (!string.IsNullOrEmpty(user.FotoPerfil))
+                        {
+                            <img src="@user.FotoPerfil" alt="@user.Nome" />
+                        }
+                        else if (!string.IsNullOrEmpty(user.Nome))
+                        {
+                            <span>@user.Nome.Substring(0, 1).ToUpper()</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-person"></i>
+                        }
+                    </div>
+                    <div>
+                        <div class="fw-bold">@user.Nome</div>
+                        <div class="text-muted small">@user.Email</div>
+                        <div class="mt-1">
+                            <span class="badge @(isProfissional ? "badge-primary" : "badge-info")">
+                                @(isProfissional ? "Profissional" : "Cliente")
+                            </span>
+                            @if (user.IsPremium)
+                            {
+                                <span class="badge badge-warning ms-1">
+                                    <i class="bi bi-star-fill"></i> Premium
+                                </span>
+                            }
+                            @if (await UserManager.IsInRoleAsync(user, "Admin"))
+                            {
+                                <span class="badge badge-danger ms-1">
+                                    <i class="bi bi-shield-check"></i> Admin
+                                </span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navegação Principal -->
+            <div class="sidebar-section">
+                <div class="sidebar-title">@(isPortuguese ? "Navegação" : "Navigation")</div>
+                <a class="sidebar-item @(currentAction == "Index" && currentController == "Home" ? "active" : "")"
+                   asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-house-door"></i> @(isPortuguese ? "Início" : "Home")
+                </a>
+                <a class="sidebar-item @(currentAction == "Procurar" ? "active" : "")"
+                   asp-controller="Home" asp-action="Procurar">
+                    <i class="bi bi-search"></i> @(isPortuguese ? "Procurar" : "Search")
+                </a>
+                <a class="sidebar-item @(currentAction == "Sobre" ? "active" : "")"
+                   asp-controller="Home" asp-action="Sobre">
+                    <i class="bi bi-info-circle"></i> @(isPortuguese ? "Sobre" : "About")
+                </a>
+                <a class="sidebar-item @(currentAction == "Contactos" ? "active" : "")"
+                   asp-controller="Home" asp-action="Contactos">
+                    <i class="bi bi-envelope"></i> @(isPortuguese ? "Contactos" : "Contact")
+                </a>
+                <a class="sidebar-item @(currentAction == "Beneficios" ? "active" : "")"
+                   asp-controller="Premium" asp-action="Beneficios">
+                    <i class="bi bi-star"></i> Premium
+                </a>
+            </div>
+
+            <!-- DASHBOARD - Menu específico por modo -->
+            <div class="sidebar-section">
+                <div class="sidebar-title">@(isPortuguese ? "Dashboard" : "Dashboard")</div>
+                
+                <!-- Dashboard Principal (comum aos dois modos) -->
+                <a class="sidebar-item @(currentController == "Dashboard" && currentAction == "Index" ? "active" : "")"
+                   asp-controller="Dashboard" asp-action="Index">
+                    <i class="bi bi-speedometer2"></i> Dashboard
+                </a>
+
+                @if (isProfissional)
+                {
+                    <!-- MENU MODO PROFISSIONAL -->
+                    <a class="sidebar-item @(currentAction == "Servicos" && currentController == "Dashboard" ? "active" : "")"
+                       asp-controller="Dashboard" asp-action="Servicos">
+                        <i class="bi bi-inbox"></i> @(isPortuguese ? "Solicitações Recebidas" : "Received Requests")
+                    </a>
+                    
+                    <a class="sidebar-item @(currentController == "ServicosProfissionais" ? "active" : "")"
+                       asp-controller="ServicosProfissionais" asp-action="Index">
+                        <i class="bi bi-tools"></i> @(isPortuguese ? "Meus Serviços Profissionais" : "My Professional Services")
+                    </a>
+                }
+                else
+                {
+                    <!-- MENU MODO CLIENTE -->
+                    <a class="sidebar-item @(currentAction == "Servicos" && currentController == "Dashboard" ? "active" : "")"
+                       asp-controller="Dashboard" asp-action="Servicos">
+                        <i class="bi bi-briefcase"></i> @(isPortuguese ? "Meus Serviços" : "My Services")
+                    </a>
+                    
+                    <a class="sidebar-item @(currentAction == "Favoritos" ? "active" : "")"
+                       asp-controller="Dashboard" asp-action="Favoritos">
+                        <i class="bi bi-heart"></i> @(isPortuguese ? "Favoritos" : "Favorites")
+                    </a>
+                }
+
+                <!-- Mensagens (comum aos dois modos) -->
+                <a class="sidebar-item @(currentAction == "Mensagens" ? "active" : "")"
+                   asp-controller="Dashboard" asp-action="Mensagens">
+                    <i class="bi bi-chat-dots"></i> @(isPortuguese ? "Mensagens" : "Messages")
+                    <span class="sidebar-badge" id="sidebarMessageBadge"></span>
+                </a>
+
+                <!-- Toggle de Modo -->
+                <form asp-controller="Dashboard" asp-action="SwitchMode" method="post" id="modeToggleForm" class="mt-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="mode" value="@(isProfissional ? "Cliente" : "Profissional")" />
+                    <button type="submit" class="sidebar-item w-100 text-start bg-transparent border-0">
+                        <i class="bi bi-arrow-repeat"></i>
+                        @(isPortuguese 
+                            ? (isProfissional ? "Mudar para Cliente" : "Mudar para Profissional") 
+                            : (isProfissional ? "Switch to Client" : "Switch to Professional"))
+                    </button>
+                </form>
+            </div>
+
+            <!-- PERFIL (comum aos dois modos) -->
+            <div class="sidebar-section">
+                <div class="sidebar-title">@(isPortuguese ? "Perfil" : "Profile")</div>
+                <a class="sidebar-item @(currentController == "Account" && currentAction == "Profile" ? "active" : "")"
+                   asp-controller="Account" asp-action="Profile">
+                    <i class="bi bi-person"></i> @(isPortuguese ? "Perfil" : "Profile")
+                </a>
+                <a class="sidebar-item @(currentAction == "ChangePassword" ? "active" : "")"
+                   asp-controller="Account" asp-action="ChangePassword">
+                    <i class="bi bi-key"></i> @(isPortuguese ? "Alterar Password" : "Change Password")
+                </a>
+                @if (user?.IsPremium != true)
+                {
+                    <a class="sidebar-item text-warning" asp-controller="Premium" asp-action="Planos">
+                        <i class="bi bi-star"></i> @(isPortuguese ? "Tornar-se Premium" : "Upgrade to Premium")
+                    </a>
+                }
+            </div>
+
+            <!-- ADMIN (se for admin) -->
+            @if (User.IsInRole("Admin"))
+            {
+                <div class="sidebar-section">
+                    <div class="sidebar-title">@(isPortuguese ? "Administração" : "Administration")</div>
+                    <a class="sidebar-item @(currentController == "Admin" && currentAction == "Index" ? "active" : "")"
+                       asp-controller="Admin" asp-action="Index">
+                        <i class="bi bi-shield-check"></i> @(isPortuguese ? "Painel Admin" : "Admin Panel")
+                    </a>
+                    <a class="sidebar-item @(currentAction == "Users" ? "active" : "")"
+                       asp-controller="Admin" asp-action="Users">
+                        <i class="bi bi-people"></i> @(isPortuguese ? "Utilizadores" : "Users")
+                    </a>
+                    <a class="sidebar-item @(currentAction == "Services" ? "active" : "")"
+                       asp-controller="Admin" asp-action="Services">
+                        <i class="bi bi-briefcase"></i> @(isPortuguese ? "Serviços" : "Services")
+                    </a>
+                    <a class="sidebar-item @(currentAction == "Reports" ? "active" : "")"
+                       asp-controller="Admin" asp-action="Reports">
+                        <i class="bi bi-flag"></i> @(isPortuguese ? "Denúncias" : "Reports")
+                    </a>
+                </div>
+            }
+
+            <!-- Logout -->
+            <div class="sidebar-section mt-4">
+                <form asp-controller="Account" asp-action="Logout" method="post" id="sidebarLogoutForm">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="sidebar-item text-danger w-100 text-start bg-transparent border-0">
+                        <i class="bi bi-box-arrow-right"></i> @(isPortuguese ? "Sair" : "Logout")
+                    </button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <!-- Menu para usuários não autenticados -->
+            <div class="sidebar-section">
+                <div class="sidebar-title">@(isPortuguese ? "Navegação" : "Navigation")</div>
+                <a class="sidebar-item" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-house-door"></i> @(isPortuguese ? "Início" : "Home")
+                </a>
+                <a class="sidebar-item" asp-controller="Home" asp-action="Procurar">
+                    <i class="bi bi-search"></i> @(isPortuguese ? "Procurar" : "Search")
+                </a>
+                <a class="sidebar-item" asp-controller="Home" asp-action="Sobre">
+                    <i class="bi bi-info-circle"></i> @(isPortuguese ? "Sobre" : "About")
+                </a>
+                <a class="sidebar-item" asp-controller="Home" asp-action="Contactos">
+                    <i class="bi bi-envelope"></i> @(isPortuguese ? "Contactos" : "Contact")
+                </a>
+                <a class="sidebar-item" asp-controller="Premium" asp-action="Beneficios">
+                    <i class="bi bi-star"></i> Premium
+                </a>
+            </div>
+            
+            <div class="sidebar-section">
+                <a class="sidebar-item" asp-controller="Account" asp-action="Login">
+                    <i class="bi bi-box-arrow-in-right"></i> @(isPortuguese ? "Entrar" : "Login")
+                </a>
+                <a class="sidebar-item" asp-controller="Account" asp-action="Register">
+                    <i class="bi bi-person-plus"></i> @(isPortuguese ? "Registar" : "Register")
+                </a>
+            </div>
+        }
+    </aside>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <div class="container">
+            <div class="navbar-content">
+                <!-- Hamburger Menu -->
+                <div class="hamburger-menu"
+                     onclick="toggleSidebar()"
+                     role="button"
+                     tabindex="0"
+                     aria-label="@(isPortuguese ? "Abrir menu" : "Open menu")"
+                     aria-expanded="false"
+                     onkeydown="if(event.key==='Enter'||event.key===' ') toggleSidebar()">
+                    <span class="hamburger-line"></span>
+                    <span class="hamburger-line"></span>
+                    <span class="hamburger-line"></span>
+                </div>
+
+                <!-- Logo -->
+                <a class="logo-container" asp-controller="Home" asp-action="Index">
+                    <span class="text-gradient">EDSG</span>
+                    <i class="bi bi-house-door logo-icon"></i>
+                </a>
+
+                <!-- Main Navigation - AGORA SEMPRE VISÍVEL EM DESKTOP -->
+                <div class="main-nav">
+                    <a class="nav-link @(currentAction == "Sobre" ? "active" : "")"
+                       asp-controller="Home" asp-action="Sobre">
+                        @(isPortuguese ? "Sobre" : "About")
+                    </a>
+                    <a class="nav-link @(currentAction == "Contactos" ? "active" : "")"
+                       asp-controller="Home" asp-action="Contactos">
+                        @(isPortuguese ? "Contactos" : "Contact")
+                    </a>
+                    <a class="nav-link @(currentAction == "Beneficios" ? "active" : "")"
+                       asp-controller="Premium" asp-action="Beneficios">
+                        <i class="bi bi-star me-1"></i>Premium
+                    </a>
+                    
+                    @if (User.Identity.IsAuthenticated)
+                    {
+                        <a class="nav-link @(currentController == "Dashboard" ? "active" : "")"
+                           asp-controller="Dashboard" asp-action="Index">
+                            @(isPortuguese ? "Dashboard" : "Dashboard")
+                        </a>
+                        
+                        @if (isProfissional)
+                        {
+                            <a class="nav-link @(currentController == "ServicosProfissionais" ? "active" : "")"
+                               asp-controller="ServicosProfissionais" asp-action="Index">
+                                @(isPortuguese ? "Meus Serviços" : "My Services")
+                            </a>
+                        }
+                        
+                        <!-- Dashboard Mode Toggle in Navbar -->
+                        <form asp-controller="Dashboard" asp-action="SwitchMode" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="mode" value="@(isProfissional ? "Cliente" : "Profissional")" />
+                            <button type="submit" class="nav-link bg-transparent border-0">
+                                <i class="bi bi-arrow-repeat me-1"></i>
+                                @(isPortuguese 
+                                    ? (isProfissional ? "Cliente" : "Profissional") 
+                                    : (isProfissional ? "Client" : "Professional"))
+                            </button>
+                        </form>
+                    }
+                </div>
+
+                <!-- Search Bar - MANTIDA A CLASSE RESPONSIVA -->
+                <div class="search-container">
+                    <form asp-controller="Home" asp-action="Procurar" method="get" class="w-100" role="search">
+                        <label for="searchInput" class="visually-hidden">@(isPortuguese ? "Pesquisar" : "Search")</label>
+                        <input type="text"
+                               id="searchInput"
+                               name="termo"
+                               class="search-bar"
+                               placeholder="@(isPortuguese ? "Pesquisar..." : "Search...")"
+                               aria-label="@(isPortuguese ? "Pesquisar" : "Search")"
+                               value="@ViewBag.Termo">
+                    </form>
+                </div>
+
+                <!-- User Menu -->
+                <div class="user-menu">
+                    <!-- Theme Toggle Button -->
+                    <button class="theme-toggle-btn"
+                            type="button"
+                            aria-label="@(isPortuguese ? "Alternar tema" : "Toggle theme")"
+                            title="@(isPortuguese ? "Alternar tema" : "Toggle theme")"
+                            aria-pressed="false">
+                        <i class="bi bi-sun d-none" id="sun-icon"></i>
+                        <i class="bi bi-moon d-none" id="moon-icon"></i>
+                    </button>
+
+                    @if (User.Identity.IsAuthenticated && user != null)
+                    {
+                        <!-- User Profile Link - AGORA COM FOTO -->
+                        <a class="user-profile-link" asp-controller="Account" asp-action="Profile">
+                            <div class="user-avatar">
+                                @if (!string.IsNullOrEmpty(user.FotoPerfil))
+                                {
+                                    <img src="@user.FotoPerfil" alt="@user.Nome" />
+                                }
+                                else if (!string.IsNullOrEmpty(user.Nome))
+                                {
+                                    <span>@user.Nome.Substring(0, 1).ToUpper()</span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-person"></i>
+                                }
+                            </div>
+                            <div class="user-name">
+                                <span>@user.Nome?.Split(' ')[0]</span>
+                                <span class="message-badge" id="headerMessageBadge"></span>
+                            </div>
+                        </a>
+                    }
+                    else
+                    {
+                        <!-- Login/Register -->
+                        <a class="nav-link" asp-controller="Account" asp-action="Login">
+                            @(isPortuguese ? "Entrar" : "Login")
+                        </a>
+                        <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Register">
+                            @(isPortuguese ? "Registar" : "Register")
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main id="main-content" class="content-wrapper fade-in">
+        <div class="container container-wide">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="bi bi-check-circle me-2"></i> @TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@(isPortuguese ? "Fechar" : "Close")"></button>
+                </div>
+            }
+
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="bi bi-exclamation-triangle me-2"></i> @TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@(isPortuguese ? "Fechar" : "Close")"></button>
+                </div>
+            }
+
+            @if (TempData["InfoMessage"] != null)
+            {
+                <div class="alert alert-info alert-dismissible fade show" role="alert">
+                    <i class="bi bi-info-circle me-2"></i> @TempData["InfoMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@(isPortuguese ? "Fechar" : "Close")"></button>
+                </div>
+            }
+
+            @RenderBody()
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+        <div class="footer-container">
+            <div class="footer-content">
+                <a class="footer-logo" asp-controller="Home" asp-action="Index">
+                    <span>EDSG</span>
+                    <i class="bi bi-house-door"></i>
+                </a>
+
+                <p class="footer-description">
+                    @(isPortuguese ? "Conectamos clientes com profissionais qualificados." : "Connecting clients with qualified professionals.")
+                </p>
+
+                <div class="footer-links">
+                    <a asp-controller="Home" asp-action="Index">@(isPortuguese ? "Início" : "Home")</a>
+                    <a asp-controller="Home" asp-action="Procurar">@(isPortuguese ? "Procurar" : "Search")</a>
+                    <a asp-controller="Home" asp-action="Contactos">@(isPortuguese ? "Contactos" : "Contact")</a>
+                    <a asp-controller="Home" asp-action="Sobre">@(isPortuguese ? "Sobre" : "About")</a>
+                </div>
+
+                <div class="footer-bottom">
+                    <p>&copy; 2023-@DateTime.Now.Year EDSG. @(isPortuguese ? "Todos os direitos reservados." : "All rights reserved.")</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js" defer></script>
+    
+    <!-- Anti-Forgery Token -->
+    @Html.AntiForgeryToken()
+
+    <!-- Theme JS -->
+    <script>
+        (function() {
+            const themeToggleBtn = document.querySelector('.theme-toggle-btn');
+            const sunIcon = document.getElementById('sun-icon');
+            const moonIcon = document.getElementById('moon-icon');
+            @{
+            // ... código existente ...
+            var modo = Context.Session.GetString("DashboardMode") ?? "Cliente";
+}
+            function setTheme(theme) {
+                document.documentElement.setAttribute('data-theme', theme);
+                localStorage.setItem('theme', theme);
+                
+                if (theme === 'dark') {
+                    sunIcon?.classList.remove('d-none');
+                    moonIcon?.classList.add('d-none');
+                } else {
+                    sunIcon?.classList.add('d-none');
+                    moonIcon?.classList.remove('d-none');
+                }
+            }
+
+            if (themeToggleBtn) {
+                themeToggleBtn.addEventListener('click', () => {
+                    const currentTheme = document.documentElement.getAttribute('data-theme');
+                    setTheme(currentTheme === 'dark' ? 'light' : 'dark');
+                });
+            }
+
+            // Inicializar tema
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme) {
+                setTheme(savedTheme);
+            }
+        })();
+    </script>
+
+    <script>
+        // Funções globais
+        function toggleSidebar() {
+            const sidebar = document.getElementById('githubSidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            const isActive = sidebar.classList.contains('active');
+            
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+            document.body.style.overflow = sidebar.classList.contains('active') ? 'hidden' : '';
+        }
+
+        // Fechar sidebar com ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const sidebar = document.getElementById('githubSidebar');
+                if (sidebar.classList.contains('active')) {
+                    toggleSidebar();
+                }
+            }
+        });
+
+        // Atualizar contador de mensagens
+        function updateUnreadCount() {
+            if ('@User.Identity.IsAuthenticated' !== 'True') return;
+
+            fetch('/Dashboard/GetUnreadCount')
+                .then(response => response.json())
+                .then(data => {
+                    const count = data.count || 0;
+                    const badges = document.querySelectorAll('.sidebar-badge, .message-badge');
+                    
+                    badges.forEach(badge => {
+                        if (count > 0) {
+                            badge.textContent = count;
+                            badge.style.display = 'inline-block';
+                        } else {
+                            badge.style.display = 'none';
+                        }
+                    });
+                })
+                .catch(console.error);
+        }
+
+        if ('@User.Identity.IsAuthenticated' === 'True') {
+            updateUnreadCount();
+            setInterval(updateUnreadCount, 30000);
+        }
+
+        // Auto-dismiss alerts
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.alert:not(.alert-permanent)').forEach(alert => {
+                setTimeout(() => {
+                    try {
+                        const bsAlert = bootstrap.Alert.getOrCreateInstance(alert);
+                        bsAlert.close();
+                    } catch (e) {
+                        console.warn('Could not close alert:', e);
+                    }
+                }, 5000);
+            });
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+<script src="~/js/realtime-services.js" asp-append-version="true"></script>
+<div class="toast-container position-fixed top-0 end-0 p-3" id="realtimeToastContainer" style="z-index: 9999;"></div>
+</body>
+</html>
